@@ -18,6 +18,8 @@
 !/docs/fonts.css
 !/docs/app.js
 !/docs/data.js
+!/docs/chat-data.js
+!/docs/local-bundle.js
 !/docs/article-modes.js
 !/docs/article-pdf.js
 !/docs/document-text.js
@@ -25,6 +27,7 @@
 !/docs/font-licenses/
 /docs/fonts/*
 !/docs/fonts/han-reviewed.ttf
+!/docs/fonts/kui-reviewed.ttf
 !/docs/fonts/han-extra-reviewed.ttf
 !/docs/fonts/ipa.ttf
 !/docs/fonts/jigmo.ttf

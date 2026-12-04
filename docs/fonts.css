@@ -2,4 +2,5 @@
 @font-face{font-family:EJ-han;src:url("fonts/han-reviewed.ttf") format("truetype");font-display:block;unicode-range:U+886D,U+20003,U+219F3,U+27FEC,U+2C4E0,U+30053,U+3011D,U+3014A,U+30196,U+301E2,U+301F0,U+302DE,U+302FB,U+3034E,U+3043A,U+3043F,U+3044A,U+3045E,U+304E2,U+304E3,U+304E8,U+304ED,U+3057A,U+306D3,U+30776,U+30842,U+30955,U+30969,U+30A62,U+30AB1,U+30B04,U+30B15,U+30BF6,U+30C1F,U+30C2B,U+30CC7,U+30D55,U+30DDF,U+30DE3,U+30E04,U+30E77,U+30E79,U+30F64,U+30FAE,U+31E91}
 @font-face{font-family:EJ-han-extra;src:url("fonts/han-extra-reviewed.ttf") format("truetype");font-display:block;unicode-range:U+2418A,U+2CEA8,U+2E2BE,U+323C6,U+324DC,U+327F1,U+32F99,U+3321B,U+33400,U+3340A}
 @font-face{font-family:EJ-ipa;src:url("fonts/ipa.ttf") format("truetype");font-display:block;unicode-range:U+51F6,U+E0102}
-:root{--output-font:EJ-jigmo,EJ-han,EJ-han-extra,EJ-ipa, "Noto Serif CJK SC", "Songti SC", SimSun, serif}
+:root{--output-font:EJ-jigmo,EJ-han,EJ-han-extra,EJ-ipa, "Noto Serif CJK SC", "Songti SC", SimSun, "SimSun-ExtB", "SimSun-ExtG", serif}
+@font-face{font-family:EJ-kui;src:url("fonts/kui-reviewed.ttf") format("truetype");font-display:block;unicode-range:U+2307D}

@@ -10,8 +10,8 @@ const docs = path.join(root, 'docs');
 const files = [
   '.gitignore', '.gitattributes', '.github/workflows/pages.yml', 'README.md', 'scripts/check-public.mjs',
   'docs/.nojekyll', 'docs/index.html', 'docs/credits.html', 'docs/fonts.css', 'docs/site.css',
-  'docs/data.js', 'docs/app.js', 'docs/article-modes.js', 'docs/article-pdf.js', 'docs/document-text.js',
-  'docs/fonts/han-reviewed.ttf', 'docs/fonts/han-extra-reviewed.ttf', 'docs/fonts/ipa.ttf', 'docs/fonts/jigmo.ttf',
+  'docs/data.js', 'docs/chat-data.js', 'docs/local-bundle.js', 'docs/app.js', 'docs/article-modes.js', 'docs/article-pdf.js', 'docs/document-text.js',
+  'docs/fonts/kui-reviewed.ttf', 'docs/fonts/han-reviewed.ttf', 'docs/fonts/han-extra-reviewed.ttf', 'docs/fonts/ipa.ttf', 'docs/fonts/jigmo.ttf',
   'docs/font-licenses/han.txt', 'docs/font-licenses/han-extra.txt', 'docs/font-licenses/ipa.txt', 'docs/font-licenses/jigmo.txt'
 ].sort();
 
@@ -46,6 +46,19 @@ for (const name of files.filter(name => !name.endsWith('.ttf') && !name.startsWi
 const context = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(docs,'data.js'),'utf8'),context);
 const data = context.ErjianPublicData;
+vm.runInContext(fs.readFileSync(path.join(docs,'chat-data.js'),'utf8'),context);
+const chat = context.ErjianChatMapping;
+assert.equal(Object.keys(chat).length,296);
+assert.equal(chat['姨'],String.fromCodePoint(0x2bc06));
+assert(!Object.hasOwn(chat,'展'));
+assert(!hasPrivate.test(JSON.stringify(chat)));
+for (const [original,text] of Object.entries(data.mapping)) assert.equal(chat[original],text);
+for (const [original,text] of Object.entries(chat)) assert(data.rows.some(row=>row.original===original && row.default &&
+  row.default.code===Array.from(text,ch=>'U+'+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')).join(' ')),original);
+const modes = await import('../docs/article-modes.js');
+const paired = modes.default.convert("姨展", ch => ch === "姨" ? [chat[ch],String.fromCodePoint(0xe000)] : undefined, "standard");
+assert.equal(paired.result, chat['姨'] + '展');
+assert.equal(modes.default.copySelection(paired,0,1),chat['姨']);
 const styles = fs.readFileSync(path.join(docs,'fonts.css'),'utf8');
 for (const [,src] of styles.matchAll(/url\("([^"]+)"\)/g)) assets.push(src);
 for (const src of assets) assert(files.includes('docs/'+src) && fs.existsSync(path.join(docs,src)), '失效的公开资源 '+src);
@@ -56,7 +69,7 @@ assert.equal(data.sources,data.rows.reduce((n,row) => n+row.sources.length,0));
 assert.equal(data.publicSourceStandardCount,data.rows.flatMap(row=>row.sources).filter(item=>item.state==='standard').length);
 assert.equal(data.states.standard,Object.keys(data.mapping).length);
 const byFont = new Map(data.fonts.map(font => [font.id,font]));
-for (const f of data.fonts) {
+for (const f of [...data.fonts,data.kuiRenderFont]) {
   const font = fs.readFileSync(path.join(docs,f.file));
   assert.equal(createHash('sha256').update(font).digest('hex'),f.assetSHA256);
   assert(fs.statSync(path.join(docs,f.licenseFile)).size > 1000);
@@ -73,4 +86,4 @@ for (const item of forms) {
 }
 assert.equal(data.mapping['展'],undefined);
 assert.equal(data.mapping['静'],'𰁓');
-console.log('发布检查通过：'+files.length+' 文件，'+data.roles+' 字形角色，'+data.states.standard+' 条正文公开转换，'+data.publicSourceStandardCount+' 条分源标准字面。');
+console.log('发布检查通过：'+files.length+' 文件，'+data.roles+' 字形角色，'+Object.keys(chat).length+' 条标准正文转换，'+data.publicSourceStandardCount+' 条分源标准字面。');

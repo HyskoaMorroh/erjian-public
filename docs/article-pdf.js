@@ -12,7 +12,6 @@
   const inset = 3;
   const maxWidth = pageW - margin * 2;
   const capacity = Math.floor((pageH - margin * 2) / leading);
-  const encoder = new TextEncoder();
   const f = n => String(Number(n.toFixed(4)));
   const latin = /[\p{Script=Latin}\p{Number}_]/u;
   const closing = /^[。，、；：？！）》】」』〉〕,.!?:;%）]/u;
@@ -33,11 +32,16 @@
 
   function visible(value) { return value.replace(/\t/g, "    "); }
 
-  function wrap(ctx, value) {
+  function wrap(ctx, value, display) {
     const lines = [];
-    for (const paragraph of value.split(/\r\n|\n|\r/)) {
+    const textParagraphs = value.split(/\r\n|\n|\r/);
+    const displayParagraphs = display === value ? textParagraphs : display.split(/\r\n|\n|\r/);
+    if (textParagraphs.length !== displayParagraphs.length) throw new Error("转换文字与显示行无法对齐。");
+    for (const [i, paragraph] of displayParagraphs.entries()) {
       const parts = clusters(paragraph);
-      if (!parts.length) { lines.push([]); continue; }
+      const text = display === value ? parts : clusters(textParagraphs[i]);
+      if (parts.length !== text.length) throw new Error("转换文字与显示字形无法对齐。");
+      if (!parts.length) { lines.push({text:[], glyphs:[]}); continue; }
       let start = 0;
       const width = end => ctx.measureText(visible(parts.slice(start, end).join(""))).width / scale;
       while (start < parts.length) {
@@ -61,7 +65,7 @@
           }
           while (end > start + 1 && (closing.test(parts[end]) || opening.test(parts[end - 1]))) end--;
         }
-        lines.push(parts.slice(start, end));
+        lines.push({text:text.slice(start, end), glyphs:parts.slice(start, end)});
         start = end;
       }
     }
@@ -98,10 +102,10 @@
     }
   }
 
-  function textFonts(pdf, lines, ctx) {
+  function textFonts(pdf, lines) {
     const characters = new Map();
     for (const line of lines) {
-      for (const glyph of line) {
+      for (const glyph of line.text) {
         if (!characters.has(glyph)) characters.set(glyph, characters.size);
       }
     }
@@ -129,8 +133,7 @@
         "/FirstChar 1 /LastChar " + batch.length + " /Widths [" + widths.join(" ") + "] " +
         "/Resources << >> /ToUnicode " + cmap + " 0 R >>"));
     }
-    const widths = items.map(s => ctx.measureText(visible(s)).width / scale);
-    return { characters, widths, refs };
+    return { characters, refs };
   }
 
   function textCommands(lines, fonts, ctx) {
@@ -140,12 +143,13 @@
       const line = lines[i];
       const baseline = pageH - margin - size - i * leading;
       ops.push("1 0 0 1 " + f(margin) + " " + f(baseline) + " Tm");
-      const lineWidth = ctx.measureText(visible(line.join(""))).width / scale;
-      const singleWidths = line.reduce((n, s) => n + fonts.widths[fonts.characters.get(s)], 0);
+      const lineWidth = ctx.measureText(visible(line.glyphs.join(""))).width / scale;
+      const widths = line.glyphs.map(glyph => ctx.measureText(visible(glyph)).width / scale);
+      const singleWidths = widths.reduce((total, width) => total + width, 0);
       const ratio = singleWidths ? Math.min(lineWidth, maxWidth) / singleWidths : 1;
       let run = [];
-      for (const glyph of line) {
-        const id = fonts.characters.get(glyph);
+      for (const [j, token] of line.text.entries()) {
+        const id = fonts.characters.get(token);
         const font = Math.floor(id / 255);
         if (font !== active) {
           if (run.length) ops.push("[" + run.join(" ") + "] TJ");
@@ -154,7 +158,7 @@
           ops.push("/U" + font + " " + size + " Tf");
         }
         run.push("<" + (id % 255 + 1).toString(16).padStart(2, "0") + ">");
-        const correction = 1000 * (1 - fonts.widths[id] * ratio / size);
+        const correction = 1000 * (1 - widths[j] * ratio / size);
         if (Math.abs(correction) > 0.001) run.push(f(correction));
       }
       if (run.length) ops.push("[" + run.join(" ") + "] TJ");
@@ -185,14 +189,14 @@
       canvas.height + " /ColorSpace " + space + " /BitsPerComponent 8 " + compression, image);
   }
 
-  async function create({ text, element, onProgress } = {}) {
+  async function create({ text, display = text, element, onProgress } = {}) {
     if (!element || typeof text !== "string" || !text.trim()) throw new Error("请先转换文章，再导出 PDF。");
     const style = getComputedStyle(element);
     const emoji = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji"';
     const stack = style.fontFamily.replace(/,\s*(serif|sans-serif|system-ui)$/, "," + emoji + ",$1");
     const font = style.fontStyle + " " + style.fontWeight + " " + f(size * scale) + "px " + stack;
     if (document.fonts) {
-      const samples = Array.from(new Set(Array.from(text))).join("");
+      const samples = Array.from(new Set(Array.from(display))).join("");
       try { await document.fonts.load(font, samples); }
       catch { /* A local optional face can be absent while the next face supplies the glyph. */ }
       await document.fonts.ready;
@@ -201,10 +205,10 @@
     const ctx = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
     if (!ctx) throw new Error("当前浏览器无法绘制 PDF 文章。");
     ctx.font = font;
-    const lines = wrap(ctx, text);
+    const lines = wrap(ctx, text, display);
     const pdf = new Pdf();
     const pages = pdf.reserve();
-    const fonts = textFonts(pdf, lines, ctx);
+    const fonts = textFonts(pdf, lines);
     const fontDict = fonts.refs.map((id, n) => "/U" + n + " " + id + " 0 R").join(" ");
     const ids = [];
     const total = Math.ceil(lines.length / capacity);
@@ -218,7 +222,7 @@
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = "#000000";
       for (let i = 0; i < page.length; i++) {
-        ctx.fillText(visible(page[i].join("")), inset * scale, (inset + size + i * leading) * scale, maxWidth * scale);
+        ctx.fillText(visible(page[i].glyphs.join("")), inset * scale, (inset + size + i * leading) * scale, maxWidth * scale);
       }
       const picture = await pageImage(pdf, canvas, ctx);
       const w = canvas.width / scale, h = canvas.height / scale;

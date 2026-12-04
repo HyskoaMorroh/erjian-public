@@ -1,25 +1,33 @@
 (() => {
   "use strict";
   const data = ErjianPublicData;
+  const chat = ErjianChatMapping;
   const $ = id => document.getElementById(id);
   const input = $("source");
   const result = $("result");
   const query = $("query");
   const status = $("status");
+  const mode = $("mode");
+  const bundleInput = $("bundle-file");
+  const bundleStatus = $("bundle-status");
   const indexedOriginals = new Set(data.rows.filter(row => row.default).map(row => row.original));
-  const example = "静坐读书，记录原印的字形。展、碾、辗、需保留原字。楝树迎风，鹰飞过山。";
   let revision = 0;
-  let article = "";
+  let article = null;
+  let bundle = null;
+  let loadingBundle = false;
   let fileText = null;
   let basename = "二简文章";
   let exporting = false;
 
   $("coverage").textContent = data.roles + " 个字形角色 · " +
-    data.states.standard + " 个标准简形可用于本文转换";
+    Object.keys(chat).length + " 条标准码映射 · " + data.defaults + " 条完整正文映射";
 
-  function updateDownloads() {
-    $("copy").disabled = $("txt").disabled = !article;
-    $("pdf").disabled = !article.trim() || exporting;
+  function updateControls() {
+    $("copy").disabled = $("txt").disabled = !article?.result;
+    $("pdf").disabled = !article?.result.trim() || exporting;
+    bundleInput.disabled = loadingBundle || exporting;
+    $("clear-bundle").hidden = !bundle;
+    $("clear-bundle").disabled = loadingBundle || exporting;
   }
 
   function node(tag, text, className) {
@@ -34,17 +42,26 @@
   ).join(" ");
   const publishedStatus = {
     standard: "标准简形",
-    project: "项目字形 · 此页保留原字",
-    held: "现有标准码记录 · 此页保留原字",
+    project: "项目简形 · 载入完整字库查看",
+    held: "标准简形 · 字面由所用字体决定",
     original: "保留原字"
   };
 
-  function appendVersion(parent, version) {
-    parent.append(node("span", publishedStatus[version.state]));
-    if (version.text) {
-      parent.append(" ", node("span", version.text, "glyph"), " ", node("code", version.code));
-    } else if (version.code) {
-      parent.append(" ", node("code", version.code));
+  function appendVersion(parent, version, pair, original) {
+    if (!pair && version.state === "held" && version.code) {
+      const token = String.fromCodePoint(...version.code.split(" ").map(code => parseInt(code.slice(2),16)));
+      pair = [token, token];
+    }
+    if (pair && pair[0] !== original) {
+      parent.append(node("span", ErjianArticleModes.hasPrivate(pair[0]) ? "项目简形" : "标准简形"),
+        " ", node("span", pair[1], "glyph"), " ", node("code", codepoints(pair[0])));
+    } else {
+      parent.append(node("span", pair ? publishedStatus.original : publishedStatus[version.state]));
+      if (version.text) {
+        parent.append(" ", node("span", version.text, "glyph"), " ", node("code", version.code));
+      } else if (version.code) {
+        parent.append(" ", node("code", version.code));
+      }
     }
   }
 
@@ -58,11 +75,13 @@
     }
     const byCode = /^u\+[0-9a-f]{4,6}(?:\s+u\+[0-9a-f]{4,6})*$/i.test(needle);
     const code = byCode ? needle.toUpperCase().replace(/\s+/g, " ") : codepoints(needle);
-    const match = version => version?.code === code || version?.text === needle;
-    const rows = data.rows.filter(row => (byCode ? codepoints(row.original) === needle.toUpperCase() : row.original === needle) ||
-      match(row.default) || row.sources.some(match));
-    $("found").textContent = rows.length ? "找到 " + rows.length + " 条" : "字表中没有匹配项";
-    for (const row of rows) {
+    const match = (version, pair) => version?.code === code || version?.text === needle || (pair && codepoints(pair[0]) === code);
+    let count = 0;
+    for (const [index, row] of data.rows.entries()) {
+      const full = bundle?.rows[index];
+      if (code !== codepoints(row.original) && !match(row.default, full?.default) &&
+          !row.sources.some((source, i) => match(source, full?.sources[i].glyph))) continue;
+      count++;
       const card = node("article", null, "record");
       const heading = node("h3");
       heading.append(node("span", row.original, "glyph"),
@@ -70,20 +89,21 @@
       card.append(heading, node("p", row.group, "quiet"));
       if (row.default) {
         const def = node("p", "文章转换 · ");
-        appendVersion(def, row.default);
+        appendVersion(def, row.default, full?.default, row.original);
         card.append(def);
       }
       const list = node("ol");
-      for (const source of row.sources) {
+      for (const [i, source] of row.sources.entries()) {
         const key = { A:"汇总表", B:"1981 修订稿", B1981:"1981 修订稿", USER:"项目规则", ANALOGY:"原位类推" }[source.key] || "项目收录";
         const label = key + (source.page ? " 第 " + source.page + " 页" : "");
         const item = node("li", label + " · ");
-        appendVersion(item, source);
+        appendVersion(item, source, full?.sources[i].glyph, row.original);
         list.append(item);
       }
       if (list.childElementCount) card.append(list);
       lookup.append(card);
     }
+    $("found").textContent = count ? "找到 " + count + " 条" : "字表中没有匹配项";
   }
 
   function showHeld(held) {
@@ -103,56 +123,119 @@
     }
   }
 
+  function clearArticle() {
+    article = null;
+    result.textContent = "";
+    showHeld(new Map());
+    updateControls();
+  }
+
+  function modeLabel(value) { return value === "full" ? "完整简化" : "仅标准字"; }
+
   async function run() {
     const source = fileText?.display === input.value ? fileText.raw : input.value;
     const thisRun = ++revision;
+    const selected = mode.value;
+    const localBundle = bundle;
+    clearArticle();
+    if (selected === "full" && !localBundle) {
+      $("run").disabled = false;
+      status.textContent = "载入「二简完整字库.erjian」后即可转换。";
+      return;
+    }
+    if (!source) {
+      $("run").disabled = false;
+      status.textContent = "请输入要转换的文章。";
+      return;
+    }
     $("run").disabled = true;
+    status.textContent = "正在转换文章…";
     try {
       const held = new Map();
+      const used = new Set();
       const converted = ErjianArticleModes.convert(source, token => {
-        const target = data.mapping[token];
-        if (!target && indexedOriginals.has(token)) held.set(token, (held.get(token) || 0) + 1);
-        return target;
-      }, "standard");
+        const complete = localBundle?.defaults.get(token);
+        const output = selected === "full" ? complete : chat[token];
+        if (!output) {
+          if (indexedOriginals.has(token)) held.set(token, (held.get(token) || 0) + 1);
+          return null;
+        }
+        const pair = selected === "full" ? output : [output, complete?.[1] ?? output];
+        if (data.mapping[token] === pair[1]) used.add(pair[1]);
+        return pair;
+      }, selected);
       const font = getComputedStyle(result).fontFamily;
-      // Verify that all of the site faces needed by this run actually loaded.
-      const used = new Set(Object.values(data.mapping).filter(token => converted.result.includes(token)));
       await Promise.all([...used].map(token => document.fonts.load("16px " + font, token)));
       if (thisRun !== revision) return;
-      article = converted.result;
-      result.textContent = article;
+      article = {...converted, mode:selected};
+      result.textContent = converted.preview;
       showHeld(held);
-      status.textContent = source ? "已简化 " + converted.converted + " 处。" +
-        (converted.inputPrivate ? "原文已有 " + converted.inputPrivate + " 个私用字符，已保留。" : "") :
-        "请输入要转换的文章。";
-    } catch (error) {
-      if (thisRun !== revision) return;
-      article = result.textContent = "";
-      showHeld(new Map());
-      status.textContent = "未能加载所需字库，请刷新后重试。";
+      status.textContent = "已简化 " + converted.converted + " 处。" +
+        (converted.inputPrivate ? " 原文已有 " + converted.inputPrivate + " 个私用字符，已保留。" : "");
+    } catch {
+      if (thisRun === revision) status.textContent = "未能加载所需字库，请刷新后重试。";
     } finally {
       if (thisRun === revision) $("run").disabled = false;
-      updateDownloads();
+      updateControls();
     }
   }
 
   function cancelResult() {
     revision++;
     $("run").disabled = false;
-    article = result.textContent = "";
-    showHeld(new Map());
-    updateDownloads();
+    clearArticle();
+    status.textContent = "";
   }
 
+  mode.addEventListener("change", () => {
+    $("result-label").textContent = modeLabel(mode.value) + "结果";
+    if (input.value || mode.value === "full") run();
+    else cancelResult();
+  });
+  bundleInput.addEventListener("change", async () => {
+    const file = bundleInput.files[0];
+    if (!file || loadingBundle || exporting) return;
+    loadingBundle = true;
+    bundleStatus.textContent = "正在核对字表和配套字体…";
+    updateControls();
+    try {
+      const installed = await ErjianLocalBundle.load(file, data);
+      document.fonts.add(installed.face);
+      if (bundle) document.fonts.delete(bundle.face);
+      bundle = installed;
+      bundleStatus.textContent = "完整字库已载入，可转换正文并查询全部字形。";
+      mode.value = "full";
+      $("result-label").textContent = "完整简化结果";
+      renderLookup();
+      if (input.value) await run();
+      else cancelResult();
+    } catch (error) {
+      bundleStatus.textContent = error.message || "字库加载失败。";
+    } finally {
+      bundleInput.value = "";
+      loadingBundle = false;
+      updateControls();
+    }
+  });
+  $("clear-bundle").addEventListener("click", () => {
+    if (!bundle || exporting) return;
+    document.fonts.delete(bundle.face);
+    bundle = null;
+    mode.value = "standard";
+    $("result-label").textContent = "仅标准字结果";
+    bundleStatus.textContent = "在浏览器中载入配套文件即可使用完整模式。";
+    renderLookup();
+    if (input.value) run();
+    else cancelResult();
+  });
   input.addEventListener("input", () => {
     fileText = null;
     cancelResult();
-    status.textContent = "";
   });
   query.addEventListener("input", renderLookup);
   $("run").addEventListener("click", run);
   $("example").addEventListener("click", () => {
-    input.value = example;
+    input.value = "激烈讨论、信任与迟缓。姨、展、赛、翼、幽。";
     fileText = null;
     basename = "二简文章";
     run();
@@ -165,45 +248,65 @@
       const text = ErjianDocumentText.decode(await file.arrayBuffer());
       if (request !== revision) return;
       input.value = text;
-      fileText = { raw:text, display:input.value };
+      fileText = {raw:text, display:input.value};
       basename = file.name.replace(/\.[^.]+$/, "");
       await run();
-    } catch (error) {
+    } catch {
       if (request === revision) {
         $("run").disabled = false;
         status.textContent = "无法读取该 TXT 文件。";
       }
     }
   });
+  result.addEventListener("copy", event => {
+    const selection = window.getSelection();
+    if (!article?.projected.length || !selection?.rangeCount || selection.isCollapsed || !event.clipboardData) return;
+    const range = selection.getRangeAt(0);
+    if (!result.contains(range.commonAncestorContainer)) return;
+    const prefix = range.cloneRange();
+    prefix.selectNodeContents(result);
+    prefix.setEnd(range.startContainer, range.startOffset);
+    const start = prefix.toString().length;
+    const text = ErjianArticleModes.copySelection(article, start, start + range.toString().length);
+    event.clipboardData.setData("text/plain", text);
+    event.preventDefault();
+  });
   $("copy").addEventListener("click", async () => {
+    const text = article?.result;
+    if (!text) return;
     try {
-      await navigator.clipboard.writeText(article);
+      await navigator.clipboard.writeText(text);
       status.textContent = "已复制。";
     } catch {
-      const range = document.createRange();
-      range.selectNodeContents(result);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      status.textContent = "已选中结果，可以使用系统复制。";
+      const box = node("textarea", null, "copy-fallback");
+      box.value = text;
+      document.body.append(box);
+      box.select();
+      try {
+        status.textContent = document.execCommand("copy") ? "已复制。" : "可用下载 TXT 保存转换文字。";
+      } finally {
+        box.remove();
+      }
     }
   });
   $("txt").addEventListener("click", () => {
+    if (!article?.result) return;
     const link = node("a");
-    link.href = URL.createObjectURL(new Blob([article], {type:"text/plain;charset=utf-8"}));
-    link.download = basename + "（仅标准字）.txt";
+    link.href = URL.createObjectURL(new Blob([article.result], {type:"text/plain;charset=utf-8"}));
+    link.download = basename + "（" + modeLabel(article.mode) + "）.txt";
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
     status.textContent = "已下载 TXT。";
   });
   $("pdf").addEventListener("click", async () => {
-    if (exporting || !article.trim()) return;
+    if (exporting || !article?.result.trim()) return;
     const current = revision;
+    const snapshot = article;
     exporting = true;
-    updateDownloads();
+    updateControls();
     try {
       const download = await ErjianArticlePdf.download({
-        text:article, element:result, filename:basename + "（仅标准字）.pdf",
+        text:snapshot.result, display:snapshot.preview, element:result, filename:basename + "（" + modeLabel(snapshot.mode) + "）.pdf",
         onProgress(page, total) {
           if (current === revision) status.textContent = "正在排版 " + page + " / " + total + " 页";
         }
@@ -213,7 +316,7 @@
       if (current === revision) status.textContent = error.message;
     } finally {
       exporting = false;
-      updateDownloads();
+      updateControls();
     }
   });
 })();

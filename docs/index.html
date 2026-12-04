@@ -6,13 +6,15 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
   <meta name="description" content="在本机转换和查询第二次汉字简化方案字形，查看不同原印的记录并导出高清 PDF。">
   <title>二简汉字 · 文章转换与字形查询</title>
-  <link rel="stylesheet" href="fonts.css">
-  <link rel="stylesheet" href="site.css">
-  <script src="data.js" defer></script>
-  <script src="article-modes.js" defer></script>
+  <link rel="stylesheet" href="fonts.css?v=2">
+  <link rel="stylesheet" href="site.css?v=2">
+  <script src="data.js?v=2" defer></script>
+  <script src="chat-data.js?v=2" defer></script>
+  <script src="local-bundle.js?v=2" defer></script>
+  <script src="article-modes.js?v=2" defer></script>
   <script src="document-text.js" defer></script>
-  <script src="article-pdf.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="article-pdf.js?v=2" defer></script>
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
   <header class="mast">
@@ -25,12 +27,22 @@
   <main>
     <section class="intro" aria-labelledby="title">
       <h1 id="title">二简汉字</h1>
-      <p>查看两份原印的字形记录，把经逐笔核对的标准简形用在文章里。</p>
+      <p>查阅二简字形和两份原印的收录，转换文章并导出 PDF。</p>
       <p id="coverage" class="quiet"></p>
     </section>
     <section id="convert" class="section" aria-labelledby="convert-title">
       <h2 id="convert-title">文章转换</h2>
-      <p class="quiet">原文只在当前页面中处理。其余字保留原文，直接复制可用于聊天。罕见标准字的显示取决于接收端字库。</p>
+      <div class="mode-panel">
+        <label for="mode">转换模式</label>
+        <select id="mode">
+          <option value="standard">仅标准字（聊天分享）</option>
+          <option value="full">完整简化</option>
+        </select>
+        <label for="bundle-file" class="bundle-label">载入完整字库 <input id="bundle-file" type="file" accept=".erjian,application/json" aria-describedby="bundle-status"></label>
+        <button id="clear-bundle" type="button" class="secondary" hidden>移除字库</button>
+      </div>
+      <p id="bundle-status" class="quiet" role="status">选择「二简完整字库.erjian」启用完整模式。字库和文章均在当前浏览器处理。</p>
+      <p class="quiet">聊天分享转换正式字表采用的标准字。项目自造字对应的原字保留。罕见标准字的显示取决于接收端字库。</p>
       <div class="editors">
         <div class="editor">
           <div class="field"><label for="source">原文</label><button type="button" id="example" class="link-button">试用示例</button></div>
@@ -38,7 +50,7 @@
           <label for="text-file" class="file-label">读取 TXT <input type="file" id="text-file" accept=".txt,text/plain"></label>
         </div>
         <div class="editor">
-          <div class="field"><span id="result-label">标准字结果</span><button type="button" id="copy" class="link-button" disabled>复制文字</button></div>
+          <div class="field"><span id="result-label">仅标准字结果</span><button type="button" id="copy" class="link-button" disabled>复制文字</button></div>
           <div id="result" class="result" role="region" aria-labelledby="result-label" tabindex="0"></div>
           <div class="actions">
             <button type="button" id="pdf" disabled>下载高清 PDF</button>
@@ -58,7 +70,7 @@
     </section>
     <section id="lookup" class="section" aria-labelledby="lookup-title">
       <h2 id="lookup-title">单字查询</h2>
-      <p class="quiet">输入原字、标准简形或 U+ 码位。汇总表与 1981 年修订稿的条目分别列出。</p>
+      <p class="quiet">输入原字、标准简形或 U+ 码位。载入完整字库后可同时查阅项目自造字和分源字形。</p>
       <label class="sr-only" for="query">查询字形</label>
       <input type="search" id="query" maxlength="35" placeholder="例如 楝、𰁓、U+30053" autocomplete="off">
       <p id="found" class="quiet" role="status"></p>

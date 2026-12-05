@@ -249,17 +249,31 @@
     fileText = null;
     cancelResult();
   });
+  for (const example of document.querySelectorAll("[data-query]")) {
+    example.addEventListener("click", () => {
+      query.value = example.dataset.query;
+      renderLookup();
+      query.focus({preventScroll:true});
+    });
+  }
   query.addEventListener("input", renderLookup);
   $("lookup-form").addEventListener("submit", event => {
     event.preventDefault();
     renderLookup();
   });
-  $("run").addEventListener("click", run);
+  function convertFromAction() {
+    run();
+    if (article && window.matchMedia("(max-width: 560px)").matches) {
+      $("result-label").scrollIntoView({block:"nearest"});
+    }
+  }
+
+  $("run").addEventListener("click", convertFromAction);
   $("example").addEventListener("click", () => {
     input.value = "高、姨、展。静坐读书。";
     fileText = null;
     basename = "二简文章";
-    run();
+    convertFromAction();
   });
   $("text-file").addEventListener("change", async event => {
     const file = event.currentTarget.files[0];

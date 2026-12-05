@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-  <meta name="description" content="在本机转换和查询第二次汉字简化方案字形，查看不同原印的记录并导出高清 PDF。">
+  <meta name="description" content="查阅第二次汉字简化方案的原印字形，转换文章并导出高清 PDF。">
+  <meta name="theme-color" content="#173738">
   <title>二简汉字 · 文章转换与字形查询</title>
   <link rel="stylesheet" href="fonts.css?v=4">
-  <link rel="stylesheet" href="site.css?v=4">
+  <link rel="stylesheet" href="site.css?v=6">
   <script src="data.js?v=2" defer></script>
   <script src="chat-data.js?v=2" defer></script>
   <script src="full-data.js?v=4" defer></script>
@@ -15,71 +16,113 @@
   <script src="article-modes.js?v=2" defer></script>
   <script src="document-text.js" defer></script>
   <script src="article-pdf.js?v=2" defer></script>
-  <script src="app.js?v=5" defer></script>
+  <script src="app.js?v=6" defer></script>
 </head>
 <body>
-  <header class="mast">
-    <a class="wordmark" href="./">二简汉字</a>
-    <nav aria-label="页面导航">
-      <a href="#convert">文章转换</a>
-      <a href="#lookup">单字查询</a>
-    </nav>
+  <a class="skip-link" href="#source">跳到文章转换</a>
+  <header class="site-header">
+    <div class="mast">
+      <a class="wordmark" href="./"><span class="wordmark-seal" aria-hidden="true">二</span>二简汉字</a>
+      <nav aria-label="页面导航">
+        <a href="#convert">文章转换</a>
+        <a href="#lookup">单字查询</a>
+      </nav>
+    </div>
   </header>
   <main>
     <section class="intro" aria-labelledby="title">
-      <h1 id="title">二简汉字</h1>
-      <p>查阅二简字形和两份原印的收录，转换文章并导出 PDF。</p>
-      <p id="coverage" class="quiet"></p>
-    </section>
-    <section id="convert" class="section" aria-labelledby="convert-title">
-      <h2 id="convert-title">文章转换</h2>
-      <div class="mode-panel">
-        <label for="mode">转换模式</label>
-        <select id="mode">
-          <option value="full" selected>完整简化</option>
-          <option value="standard">仅标准字（聊天分享）</option>
-        </select>
-        <button id="clear-bundle" type="button" class="secondary" hidden>移除本机字库</button>
+      <div class="intro-copy">
+        <h1 id="title">二简汉字</h1>
+        <p class="lede">查对两份原印，转换文章，导出高清字稿。</p>
+        <p id="coverage" class="coverage"></p>
       </div>
-      <p id="bundle-status" class="quiet" role="status">网页自动载入公开字形。本机正式目录的「打开 GitHub 完整版」入口可自动带入其余项目字形。</p>
-      <p class="quiet">聊天分享转换正式字表采用的标准字。项目自造字对应的原字保留。罕见标准字的显示取决于接收端字库。</p>
-      <div class="editors">
-        <div class="editor">
-          <div class="field"><label for="source">原文</label><button type="button" id="example" class="link-button">试用示例</button></div>
-          <textarea id="source" spellcheck="false" placeholder="粘贴或输入文章"></textarea>
-          <label for="text-file" class="file-label">读取 TXT <input type="file" id="text-file" accept=".txt,text/plain"></label>
+      <figure class="specimen">
+        <div class="specimen-pair">
+          <div class="specimen-sheet"><span>原字</span><span class="glyph">高</span></div>
+          <span class="specimen-arrow" aria-hidden="true">→</span>
+          <div class="specimen-sheet specimen-simplified"><span>简形</span><span class="glyph">&#xE13C;</span></div>
         </div>
-        <div class="editor">
-          <div class="field"><span id="result-label">完整简化结果</span><button type="button" id="copy" class="link-button" disabled>复制文字</button></div>
+        <figcaption><span>汇总表第 11 页</span><a href="#lookup" data-query="高">查「高」 ↗</a></figcaption>
+      </figure>
+    </section>
+
+    <section id="convert" class="section converter" aria-labelledby="convert-title">
+      <div class="section-head">
+        <h2 id="convert-title">文章转换</h2>
+        <div class="mode-panel">
+          <label for="mode">转换模式</label>
+          <select id="mode">
+            <option value="full" selected>完整简化</option>
+            <option value="standard">仅标准字（聊天分享）</option>
+          </select>
+        </div>
+      </div>
+      <div class="editors">
+        <div class="editor source-editor">
+          <div class="field">
+            <h3><label for="source">原文</label></h3>
+            <button type="button" id="example" class="link-button">试用示例</button>
+          </div>
+          <textarea id="source" spellcheck="false" placeholder="粘贴或输入文章"></textarea>
+          <div class="actions input-actions">
+            <button type="button" id="run">转换文章</button>
+            <label for="text-file" class="file-label">
+              <span>读取 TXT</span>
+              <input type="file" id="text-file" accept=".txt,text/plain">
+            </label>
+          </div>
+        </div>
+        <div class="editor result-editor">
+          <div class="field">
+            <h3 id="result-label">完整简化结果</h3>
+            <button type="button" id="copy" class="link-button" disabled>复制文字</button>
+          </div>
           <div id="result" class="result" role="region" aria-labelledby="result-label" tabindex="0"></div>
-          <div class="actions">
+          <div class="actions output-actions">
             <button type="button" id="pdf" disabled>下载高清 PDF</button>
             <button type="button" id="txt" class="secondary" disabled>下载 TXT</button>
           </div>
         </div>
       </div>
-      <div class="foot">
-        <button type="button" id="run">转换文章</button>
-        <p id="status" role="status"></p>
-      </div>
+      <p id="status" role="status"></p>
       <details id="held" hidden>
         <summary id="held-count">保留原字</summary>
-        <p class="quiet">点字看它在不同来源中的收录和采用情况。</p>
+        <p class="quiet">点击原字可查看字形与出处。</p>
         <div id="held-chars" class="chips"></div>
       </details>
+      <div class="font-status">
+        <p id="bundle-status" class="quiet" role="status">网页自动载入公开字形。其余项目字形可随本机正式目录的「打开 GitHub 完整版」入口载入。</p>
+        <button id="clear-bundle" type="button" class="secondary" hidden>移除本机字库</button>
+        <details class="display-help">
+          <summary>显示说明</summary>
+          <p>聊天模式保留需要自造字的原字。罕见标准字的显示取决于接收端字库。</p>
+        </details>
+      </div>
     </section>
-    <section id="lookup" class="section" aria-labelledby="lookup-title">
-      <h2 id="lookup-title">单字查询</h2>
-      <p class="quiet">输入原字、简形或 U+ 码位，可分别查看整字、偏旁和原表条目。</p>
-      <form id="lookup-form" class="lookup-form" role="search">
-        <label class="sr-only" for="query">查询字形</label>
-        <input type="search" id="query" maxlength="35" placeholder="例如 高、姨、U+2BC06" autocomplete="off">
-        <button type="submit">查字</button>
-      </form>
+
+    <section id="lookup" class="section dictionary" aria-labelledby="lookup-title">
+      <div class="section-head">
+        <div>
+          <h2 id="lookup-title">单字查询</h2>
+          <p class="quiet lookup-description">按原字、简形或 U+ 码位查阅整字、偏旁和出处。</p>
+        </div>
+      </div>
+      <div class="lookup-tools">
+        <form id="lookup-form" class="lookup-form" role="search">
+          <label class="sr-only" for="query">查询字形</label>
+          <input type="search" id="query" maxlength="35" placeholder="输入原字、简形或码位" autocomplete="off">
+          <button type="submit">查字</button>
+        </form>
+        <div class="lookup-examples" aria-label="查询示例">
+          <a href="#lookup" data-query="高">高</a>
+          <a href="#lookup" data-query="姨">姨</a>
+          <a href="#lookup" data-query="展">展</a>
+        </div>
+      </div>
       <p id="found" class="quiet" role="status"></p>
       <div id="matches" class="matches"></div>
     </section>
   </main>
-  <footer>历史草案学习工具 · <a href="credits.html">来源和字体许可</a></footer>
+  <footer><span>第二次汉字简化方案 · 历史资料</span><a href="credits.html">来源和字体许可 ↗</a></footer>
 </body>
 </html>

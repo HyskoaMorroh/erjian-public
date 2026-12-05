@@ -35,8 +35,8 @@
       <div class="mode-panel">
         <label for="mode">转换模式</label>
         <select id="mode">
+          <option value="full" selected>完整简化</option>
           <option value="standard">仅标准字（聊天分享）</option>
-          <option value="full">完整简化</option>
         </select>
         <label for="bundle-file" class="bundle-label">载入完整字库 <input id="bundle-file" type="file" accept=".erjian,application/json" aria-describedby="bundle-status"></label>
         <button id="clear-bundle" type="button" class="secondary" hidden>移除本机字库</button>
@@ -50,7 +50,7 @@
           <label for="text-file" class="file-label">读取 TXT <input type="file" id="text-file" accept=".txt,text/plain"></label>
         </div>
         <div class="editor">
-          <div class="field"><span id="result-label">仅标准字结果</span><button type="button" id="copy" class="link-button" disabled>复制文字</button></div>
+          <div class="field"><span id="result-label">完整简化结果</span><button type="button" id="copy" class="link-button" disabled>复制文字</button></div>
           <div id="result" class="result" role="region" aria-labelledby="result-label" tabindex="0"></div>
           <div class="actions">
             <button type="button" id="pdf" disabled>下载高清 PDF</button>

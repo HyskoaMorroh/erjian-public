@@ -10,11 +10,11 @@
   <link rel="stylesheet" href="site.css?v=2">
   <script src="data.js?v=2" defer></script>
   <script src="chat-data.js?v=2" defer></script>
-  <script src="local-bundle.js?v=2" defer></script>
+  <script src="local-bundle.js?v=3" defer></script>
   <script src="article-modes.js?v=2" defer></script>
   <script src="document-text.js" defer></script>
   <script src="article-pdf.js?v=2" defer></script>
-  <script src="app.js?v=2" defer></script>
+  <script src="app.js?v=3" defer></script>
 </head>
 <body>
   <header class="mast">
@@ -39,9 +39,9 @@
           <option value="full">完整简化</option>
         </select>
         <label for="bundle-file" class="bundle-label">载入完整字库 <input id="bundle-file" type="file" accept=".erjian,application/json" aria-describedby="bundle-status"></label>
-        <button id="clear-bundle" type="button" class="secondary" hidden>移除字库</button>
+        <button id="clear-bundle" type="button" class="secondary" hidden>移除本机字库</button>
       </div>
-      <p id="bundle-status" class="quiet" role="status">选择「二简完整字库.erjian」启用完整模式。字库和文章均在当前浏览器处理。</p>
+      <p id="bundle-status" class="quiet" role="status">可从本机正式目录打开 GitHub 完整版，或在此选择「二简完整字库.erjian」。首次载入后，此浏览器会记住字库。</p>
       <p class="quiet">聊天分享转换正式字表采用的标准字。项目自造字对应的原字保留。罕见标准字的显示取决于接收端字库。</p>
       <div class="editors">
         <div class="editor">

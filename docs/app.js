@@ -15,6 +15,8 @@
   let article = null;
   let bundle = null;
   let loadingBundle = false;
+  let checkCache = true;
+  let bundleCached = false;
   let fileText = null;
   let basename = "二简文章";
   let exporting = false;
@@ -192,18 +194,30 @@
     if (input.value || mode.value === "full") run();
     else cancelResult();
   });
-  bundleInput.addEventListener("change", async () => {
-    const file = bundleInput.files[0];
-    if (!file || loadingBundle || exporting) return;
+  async function installBundle(readBytes, source) {
+    if (loadingBundle || exporting) return;
     loadingBundle = true;
     bundleStatus.textContent = "正在核对字表和配套字体…";
     updateControls();
     try {
-      const installed = await ErjianLocalBundle.load(file, data);
+      const bytes = await readBytes();
+      const installed = await ErjianLocalBundle.load(bytes, data);
       document.fonts.add(installed.face);
       if (bundle) document.fonts.delete(bundle.face);
       bundle = installed;
-      bundleStatus.textContent = "完整字库已载入，可转换正文并查询全部字形。";
+      if (source === "cache") bundleCached = true;
+
+      const ready = source === "cache" ? "完整字库已自动载入。" : "完整字库已载入。";
+      bundleStatus.textContent = ready;
+      if (source !== "cache") {
+        try {
+          await ErjianLocalBundle.cache("put", bytes);
+          bundleCached = true;
+          bundleStatus.textContent = ready + "此浏览器下次打开会自动使用。";
+        } catch {
+          bundleStatus.textContent = ready + "此浏览器无法保存，下次可从本机正式目录打开。";
+        }
+      }
       mode.value = "full";
       $("result-label").textContent = "完整简化结果";
       renderLookup();
@@ -216,18 +230,49 @@
       loadingBundle = false;
       updateControls();
     }
+  }
+  bundleInput.addEventListener("change", () => {
+    const file = bundleInput.files[0];
+    if (!file || loadingBundle || exporting) return;
+    checkCache = false;
+    installBundle(() => file.arrayBuffer(), "file");
   });
-  $("clear-bundle").addEventListener("click", () => {
-    if (!bundle || exporting) return;
-    document.fonts.delete(bundle.face);
-    bundle = null;
-    mode.value = "standard";
-    $("result-label").textContent = "仅标准字结果";
-    bundleStatus.textContent = "在浏览器中载入配套文件即可使用完整模式。";
-    renderLookup();
-    if (input.value) run();
-    else cancelResult();
+  $("clear-bundle").addEventListener("click", async () => {
+    if (!bundle || loadingBundle || exporting) return;
+    checkCache = false;
+    loadingBundle = true;
+    updateControls();
+    try {
+      if (bundleCached) await ErjianLocalBundle.cache("delete");
+      bundleCached = false;
+      document.fonts.delete(bundle.face);
+      bundle = null;
+      mode.value = "standard";
+      $("result-label").textContent = "仅标准字结果";
+      bundleStatus.textContent = "完整字库已从此浏览器移除。";
+      renderLookup();
+      if (input.value) run();
+      else cancelResult();
+    } catch {
+      bundleStatus.textContent = "浏览器字库缓存未能移除，请重试。";
+    } finally {
+      loadingBundle = false;
+      updateControls();
+    }
   });
+
+  async function restoreBundle() {
+    const supplied = await ErjianLocalBundle.receiveFromLauncher();
+    if (!checkCache) return;
+    if (supplied) {
+      await installBundle(() => supplied, "launcher");
+      return;
+    }
+    const previous = await ErjianLocalBundle.cache("get").catch(() => null);
+    if (checkCache && previous) await installBundle(() => previous, "cache");
+  }
+  restoreBundle();
+
   input.addEventListener("input", () => {
     fileText = null;
     cancelResult();

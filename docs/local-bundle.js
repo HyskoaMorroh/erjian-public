@@ -15,9 +15,9 @@
   const validPair = pair => Array.isArray(pair) && pair.length === 2 &&
     pair.every(value => typeof value === "string" && character.test(value));
 
-  async function load(file, publicData) {
-    if (!file || file.size > 8 * 1024 * 1024) throw new Error("请选择本版二简完整字库文件。");
-    const bytes = await file.arrayBuffer();
+  async function load(bytes, publicData) {
+    if (Object.prototype.toString.call(bytes) !== "[object ArrayBuffer]" ||
+        bytes.byteLength > 8 * 1024 * 1024) throw new Error("请选择本版二简完整字库文件。");
     if (await sha256(bytes) !== expectedBundle) {
       throw new Error("字库文件与本版网页不匹配。请选择随本版提供的「二简完整字库.erjian」。");
     }
@@ -55,5 +55,54 @@
     return {face, defaults, rows:bundle.rows};
   }
 
-  window.ErjianLocalBundle = { load };
+  function cache(action, value) {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("erjian-public-complete-font", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("bundle");
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => reject(new Error("浏览器字库缓存暂不可用。"));
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction("bundle", action === "get" ? "readonly" : "readwrite");
+        const store = tx.objectStore("bundle");
+        const result = action === "put" ? store.put(value, "complete") : store[action]("complete");
+        tx.oncomplete = () => {
+          db.close();
+          resolve(result.result);
+        };
+        tx.onabort = () => {
+          db.close();
+          reject(tx.error || new Error("无法访问浏览器字库缓存。"));
+        };
+      };
+    });
+  }
+
+  function receiveFromLauncher() {
+    const nonce = new URLSearchParams(location.hash.slice(1)).get("local-bundle");
+    const launcher = window.opener;
+    if (!launcher || !nonce || !/^[a-f0-9]{32}$/.test(nonce)) return Promise.resolve(null);
+
+    return new Promise(resolve => {
+      function finish(bytes) {
+        window.removeEventListener("message", receive);
+        clearTimeout(timer);
+        history.replaceState(null, "", location.pathname + location.search);
+        window.opener = null;
+        resolve(bytes);
+      }
+      function receive(event) {
+        const message = event.data;
+        if (event.source !== launcher || event.origin !== "null" ||
+            message?.type !== "erjian-local-bundle" || message.nonce !== nonce) return;
+        finish(message.bytes);
+      }
+      const timer = setTimeout(() => finish(null), 15_000);
+      window.addEventListener("message", receive);
+      try { launcher.postMessage({type:"erjian-local-ready", nonce}, "*"); }
+      catch { finish(null); }
+    });
+  }
+
+  window.ErjianLocalBundle = {load, cache, receiveFromLauncher};
 })();

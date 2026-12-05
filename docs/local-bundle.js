@@ -17,9 +17,9 @@
 
   async function load(bytes, publicData) {
     if (Object.prototype.toString.call(bytes) !== "[object ArrayBuffer]" ||
-        bytes.byteLength > 8 * 1024 * 1024) throw new Error("请选择本版二简完整字库文件。");
+        bytes.byteLength > 8 * 1024 * 1024) throw new Error("自动载入的完整字库格式不正确，请从本机正式目录重新打开。");
     if (await sha256(bytes) !== expectedBundle) {
-      throw new Error("字库文件与本版网页不匹配。请选择随本版提供的「二简完整字库.erjian」。");
+      throw new Error("字库文件与本版网页不匹配，请从本机正式目录重新打开。");
     }
     const bundle = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes));
     if (bundle.format !== "erjian-browser-bundle/1" || bundle.engine !== expectedEngine ||

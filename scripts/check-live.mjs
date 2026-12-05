@@ -8,7 +8,7 @@ assert.equal(site.protocol, "https:");
 if (!site.pathname.endsWith("/")) site.pathname += "/";
 const checks = [
   "index.html", "app.js", "chat-data.js", "full-data.js", "data.js", "fonts.css",
-  "fonts/project-reviewed.ttf"
+  "fonts/project-reviewed.ttf", "local-bundle.js", "article-pdf.js", "site.css"
 ];
 const sha256 = data => createHash("sha256").update(data).digest("hex");
 const expected = await Promise.all(checks.map(async name => {

@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
 import { chromium } from "playwright";
 
 const docs = fileURLToPath(new URL("../docs", import.meta.url));
@@ -17,6 +18,7 @@ const types = {
   ".ttf": "font/ttf",
   ".woff2": "font/woff2",
 };
+let fontLoaderFixture;
 const server = createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname);
@@ -33,7 +35,7 @@ const server = createServer(async (request, response) => {
       response.writeHead(404).end();
       return;
     }
-    const bytes = await readFile(asset);
+    const bytes = fontLoaderFixture && pathname === base + "local-bundle.js" ? fontLoaderFixture : await readFile(asset);
     response.writeHead(200, { "Content-Type": types[extname(asset)] || "application/octet-stream" });
     response.end(bytes);
   } catch (error) {
@@ -252,38 +254,43 @@ async function verifyMobile(browser, origin) {
 async function verifyRestoredFont(browser, origin) {
   const context = await browser.newContext();
   try {
-    const page = await context.newPage();
-    const loader = await readFile(resolve(docs, "local-bundle.js"), "utf8");
-    const font = await readFile(resolve(docs, "fonts/project-reviewed.ttf"));
+    const publicData = {};
+    for (const file of ["data.js","full-data.js"]) {
+      runInNewContext(await readFile(resolve(docs,file),"utf8"),publicData);
+    }
+    const loader = await readFile(resolve(docs,"local-bundle.js"),"utf8");
+    const font = await readFile(resolve(docs,"fonts/project-reviewed.ttf"));
     const fontSha256 = createHash("sha256").update(font).digest("hex");
-    // Build a test bundle exclusively from public artifacts. Missing faces use
-    // the original character. Production keeps its original integrity check.
-    let fixtureDigest;
-    await page.route("**/local-bundle.js?*", route => {
-      return fixtureDigest
-        ? route.fulfill({contentType:"text/javascript", body:loader.replace(/expectedBundle = "[a-f0-9]{64}"/, 'expectedBundle = "' + fixtureDigest + '"')})
-        : route.continue();
-    });
-    await page.goto(origin + base);
-    const catalog = await page.evaluate(({base64, sha256}) => {
-      const full = ErjianPublicFullText;
-      const pairFor = ([value, display], original) => [value, display ?? original];
-      return JSON.stringify({
-        format:"erjian-browser-bundle/1", engine:"20261201.1", font:{base64, sha256},
-        defaults:Object.fromEntries(Object.entries(full.defaults).map(([original, pair]) => [original, pairFor(pair, original)])),
-        rows:ErjianPublicData.rows.map((row, i) => ({
-          original:row.original, role:row.role,
-          default:row.default ? pairFor(full.rows[i].default, row.original) : null,
-          sources:row.sources.map((source, j) => ({
-            key:source.key, page:source.page, glyph:pairFor(full.rows[i].sources[j].glyph, row.original),
-          })),
+    const full = publicData.ErjianPublicFullText;
+    // Use only public data and public font bytes for this cache fixture.
+    const pairFor = ([value, display]) => [value, display ?? value];
+    const catalog = JSON.stringify({
+      format:"erjian-browser-bundle/1", engine:"20261201.1",
+      font:{base64:font.toString("base64"),sha256:fontSha256},
+      defaults:Object.fromEntries(Object.entries(full.defaults).map(([original, pair]) => [original, pairFor(pair)])),
+      rows:publicData.ErjianPublicData.rows.map((row,i) => ({
+        original:row.original, role:row.role,
+        default:row.default ? pairFor(full.rows[i].default) : null,
+        sources:row.sources.map((source,j) => ({
+          key:source.key, page:source.page, glyph:pairFor(full.rows[i].sources[j].glyph),
         })),
-      });
-    }, {base64:font.toString("base64"),sha256:fontSha256});
-    fixtureDigest = createHash("sha256").update(catalog).digest("hex");
+      })),
+    });
+    const digest = createHash("sha256").update(catalog).digest("hex");
+    fontLoaderFixture = loader.replace(/expectedBundle = "[a-f0-9]{64}"/, 'expectedBundle = "' + digest + '"');
+    assert.notEqual(fontLoaderFixture,loader);
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror",error => errors.push(error.message));
+    await page.goto(origin + base);
     await page.evaluate(data => ErjianLocalBundle.cache("put", new TextEncoder().encode(data).buffer), catalog);
     await page.reload();
-    await statusMatches(page, "#bundle-status", /完整字库已自动载入/);
+    try {
+      await page.waitForFunction(() => document.querySelector("#bundle-status").textContent.includes("完整字库已自动载入"), null, {timeout:8000});
+    } catch (error) {
+      const status = await page.locator("#bundle-status").innerText();
+      throw new Error("自动载入缓存失败：" + status + ". 浏览器错误 " + errors.join(", "), {cause:error});
+    }
     assert.equal(await page.locator("#mode").inputValue(), "full");
     assert.equal(await page.locator("#bundle-file").count(), 0);
     assert(await page.evaluate(() => Array.from(document.fonts).some(face => face.family === "ErjianCompleteLocal" && face.status === "loaded")));
@@ -295,6 +302,7 @@ async function verifyRestoredFont(browser, origin) {
     console.log("浏览器通过：从缓存自动加载完整字库以及移除后重新打开");
   } finally {
     await context.close();
+    fontLoaderFixture = undefined;
   }
 }
 

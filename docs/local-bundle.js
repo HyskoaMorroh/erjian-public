@@ -3,7 +3,7 @@
 
   const fontFamily = "ErjianCompleteLocal";
   const fontRanges = "U+E000-F8FF,U+F0000-FFFFD,U+100000-10FFFD";
-  const character = /^(?:\p{Script=Han}[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]?|[\uE000-\uF8FF\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}])$/u;
+  const privateDrawing = /^[\uE000-\uF8FF\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}]$/u;
   const expectedBundle = "eb48748e2bf6a615f1e3a647326ec529b4d1eb61761cab704f36ac6a2bf2c15b";
   const expectedEngine = "20261201.1";
 
@@ -12,10 +12,11 @@
     return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
   }
 
-  const validPair = pair => Array.isArray(pair) && pair.length === 2 &&
-    pair.every(value => typeof value === "string" && character.test(value));
+  const validPair = (pair, canonical) => Array.isArray(pair) && pair.length === 2 &&
+    typeof canonical === "string" && pair[0] === canonical &&
+    typeof pair[1] === "string" && (pair[1] === canonical || privateDrawing.test(pair[1]));
 
-  async function load(bytes, publicData) {
+  async function load(bytes, publicData, fullText) {
     if (Object.prototype.toString.call(bytes) !== "[object ArrayBuffer]" ||
         bytes.byteLength > 8 * 1024 * 1024) throw new Error("自动载入的完整字库格式不正确，请从本机正式目录重新打开。");
     if (await sha256(bytes) !== expectedBundle) {
@@ -31,16 +32,18 @@
     for (const [index, row] of publicData.rows.entries()) {
       const full = bundle.rows[index];
       const realDefault = row.default ? defaults.get(row.original) : null;
+      const published = fullText.rows[index];
       if (row.original !== full?.original || row.role !== full.role ||
           !Array.isArray(full.sources) || full.sources.length !== row.sources.length ||
-          (row.default ? !validPair(realDefault) || !validPair(full.default) ||
+          (row.default ? !validPair(realDefault, fullText.defaults[row.original]?.[0]) ||
+            !validPair(full.default, published.default?.[0]) ||
             realDefault.some((token, part) => token !== full.default[part]) ||
             (row.default.state === "standard" && row.default.text !== realDefault[0]) : full.default !== null)) {
         throw new Error("完整字库的字表与网页不匹配。");
       }
       for (const [sourceIndex, source] of row.sources.entries()) {
         const item = full.sources[sourceIndex];
-        if (source.key !== item?.key || source.page !== item.page || !validPair(item.glyph) ||
+        if (source.key !== item?.key || source.page !== item.page || !validPair(item.glyph, published.sources[sourceIndex]?.glyph[0]) ||
             (source.state === "standard" && source.text !== item.glyph[0])) {
           throw new Error("完整字库的分源记录与网页不匹配。");
         }

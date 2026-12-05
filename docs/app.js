@@ -184,7 +184,7 @@
     updateControls();
     try {
       const bytes = await readBytes();
-      const installed = await ErjianLocalBundle.load(bytes, data);
+      const installed = await ErjianLocalBundle.load(bytes, data, fullText);
       document.fonts.add(installed.face);
       if (bundle) document.fonts.delete(bundle.face);
       bundle = installed;

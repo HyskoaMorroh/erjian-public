@@ -86,7 +86,8 @@ function assertPdf(pdf, label, text) {
   const decoded = mappings.flatMap(section =>
     [...section[1].matchAll(/<[0-9A-F]{2}> <([0-9A-F]+)>/gi)].map(match =>
       Buffer.from(match[1], "hex").swap16().toString("utf16le")));
-  assert.deepEqual(decoded, [...new Set(text)]);
+  const graphemes = Array.from(new Intl.Segmenter("zh",{granularity:"grapheme"}).segment(text),s=>s.segment);
+  assert.deepEqual(decoded, [...new Set(graphemes)]);
 }
 
 async function actualHighFace(context, page) {
@@ -106,8 +107,44 @@ async function actualHighFace(context, page) {
   }
 }
 
+async function checkPublishedProjectFont(context, page) {
+  const tokens = await page.evaluate(async () => {
+    const probe = document.createElement("div");
+    probe.id = "ci-font-coverage";
+    probe.setAttribute("aria-hidden", "true");
+    for (const code of ErjianPublicFullText.projectFont.codepoints) {
+      const glyph = document.createElement("span");
+      glyph.className = "glyph";
+      glyph.textContent = String.fromCodePoint(parseInt(code.slice(2),16));
+      probe.append(glyph);
+    }
+    document.body.append(probe);
+    await document.fonts.ready;
+    return ErjianPublicFullText.projectFont.codepoints;
+  });
+  const client = await context.newCDPSession(page);
+  try {
+    await client.send("DOM.enable");
+    await client.send("CSS.enable");
+    const {root} = await client.send("DOM.getDocument", {depth:0});
+    const {nodeIds} = await client.send("DOM.querySelectorAll", {
+      nodeId:root.nodeId, selector:"#ci-font-coverage .glyph"
+    });
+    assert.equal(nodeIds.length,tokens.length);
+    for (const [i,nodeId] of nodeIds.entries()) {
+      const {fonts} = await client.send("CSS.getPlatformFontsForNode", {nodeId});
+      assert(fonts.some(font => font.isCustomFont && font.familyName === "Erjian Open Exact" &&
+        font.glyphCount === 1), tokens[i] + " did not draw from the deployed project face");
+    }
+  } finally {
+    await client.detach();
+    await page.locator("#ci-font-coverage").evaluate(probe=>probe.remove());
+  }
+  console.log("网页字体轮廓实际显示：" + tokens.length + " 个项目码位");
+}
+
 async function verifyDesktop(browser, origin) {
-  const context = await browser.newContext({ acceptDownloads: true });
+  const context = await browser.newContext({ acceptDownloads: true, permissions:["clipboard-read","clipboard-write"] });
   try {
     const page = await context.newPage();
     const observations = watch(page, origin);
@@ -116,7 +153,7 @@ async function verifyDesktop(browser, origin) {
     const result = page.locator("#result");
     assert.equal(await mode.inputValue(), "full");
     assert.equal(await page.locator("#bundle-file").count(), 0);
-    assert.match(await page.locator("#coverage").innerText(), /296 条标准码映射.*751 条完整正文映射/);
+    assert.match(await page.locator("#coverage").innerText(), /225 条标准码映射.*751 条完整正文映射/);
 
     await page.locator("#run").click();
     await statusMatches(page, "#status", /请输入/);
@@ -135,6 +172,16 @@ async function verifyDesktop(browser, origin) {
     assert.match(await high.innerText(), /U\+E13C/);
     await page.evaluate(() => document.fonts.ready);
     await actualHighFace(context, page);
+    await checkPublishedProjectFont(context, page);
+    assert.deepEqual(await high.locator("ol .glyph").allTextContents(), ["\uE13C", "\uE13C"]);
+    const highComponent = page.locator("#matches article").filter({has:page.locator("h3",{hasText:/高.*偏旁/})});
+    assert.equal(await highComponent.locator("ol .glyph").textContent(), "\uE15A");
+    assert.match(await highComponent.innerText(), /U\+E15A/);
+    await query.fill("聊");
+    await statusMatches(page, "#found", /找到/);
+    const liao = page.locator("#matches article").filter({has:page.locator("h3",{hasText:/聊.*整字/})});
+    assert.equal(await liao.locator("p .glyph").textContent(), "\uE0C7");
+    assert.equal(await liao.locator("ol .glyph").textContent(), "\uE0C7");
     await query.fill("U+E13C");
     await statusMatches(page, "#found", /找到/);
     await query.fill("无匹配测试abc");
@@ -147,6 +194,30 @@ async function verifyDesktop(browser, origin) {
     await page.locator("#run").click();
     await statusMatches(page, "#status", /已转换 1 处/);
     assert.equal(await result.textContent(), "𫰆展");
+    await page.locator("#copy").click();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),"𫰆展");
+    await query.fill("姨");
+    await page.locator("#matches p button").first().click();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),"𫰆");
+    const variants = await page.evaluate(()=>Object.entries(ErjianChatMapping).find(([,v])=>Array.from(v).length>1));
+    assert(variants);
+    await query.fill(variants[0]);
+    await page.locator("#matches p button").first().click();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),variants[1]);
+    const probe = await page.evaluate(()=> {
+      const range=document.createRange();
+      range.selectNodeContents(document.querySelector("#matches p .glyph"));
+      const select=getSelection();
+      select.removeAllRanges();
+      select.addRange(range);
+      return select.toString();
+    });
+    assert.equal(probe,variants[1]);
+    await page.keyboard.press("Control+c");
+    await page.locator("#query").fill("");
+    await page.locator("#query").focus();
+    await page.keyboard.press("Control+v");
+    assert.equal(await page.locator("#query").inputValue(),variants[1]);
     const standard = await getDownload(page, "#txt");
     assert.match(standard.filename, /仅标准字/);
     assert.equal(standard.bytes.toString("utf8"), "𫰆展");
@@ -154,17 +225,17 @@ async function verifyDesktop(browser, origin) {
 
     await mode.selectOption("full");
     await page.locator("#run").click();
-    await statusMatches(page, "#status", /已转换 2 处.*预览中保留原字/);
-    assert.equal(await result.textContent(), "𫰆展");
-    assert.match(await page.locator("#held-count").innerText(), /预览保留原字 1 处/);
-    assert.equal(await page.locator("#pdf").textContent(), "下载预览 PDF");
+    await statusMatches(page, "#status", /已转换 2 处/);
+    assert.equal(await result.textContent(), "𫰆\uE08B");
+    assert.equal(await page.locator("#held").isVisible(),false);
+    assert.equal(await page.locator("#pdf").textContent(), "下载高清 PDF");
     const full = await getDownload(page, "#txt");
     assert.match(full.filename, /完整简化/);
     assert.equal(full.bytes.toString("utf8"), "𫰆\uE08B");
-    assertPdf(await getDownload(page, "#pdf"), "字形预览", "𫰆展");
+    assertPdf(await getDownload(page, "#pdf"), "完整简化", "𫰆\uE08B");
 
     const corpus = await page.evaluate(() => {
-      const codes = Object.entries(ErjianPublicFullText.defaults);
+      const codes = Object.entries(ErjianPublicFullText.defaults).map(([ch,pair])=>[ch,ErjianDisplay.defaults[ch]??pair]);
       return {
         original:codes.map(([ch]) => ch).join("|"),
         full:codes.map(([,pair]) => pair[0]).join("|"),
@@ -178,10 +249,13 @@ async function verifyDesktop(browser, origin) {
     assert.equal(await result.textContent(), corpus.preview);
     assert.equal((await getDownload(page, "#txt")).bytes.toString("utf8"), corpus.full);
     await mode.selectOption("standard");
-    await statusMatches(page, "#status", /已转换 296 处/);
+    await statusMatches(page, "#status", /已转换 225 处/);
     assert.equal((await getDownload(page, "#txt")).bytes.toString("utf8"), corpus.chat);
+    await page.locator("#copy").click();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),corpus.chat);
+    assertPdf(await getDownload(page, "#pdf"),"仅标准字",corpus.chat);
 
-    const lookupReview = await page.evaluate(() => {
+    const lookupReview = await page.evaluate(async () => {
       const expected = new Map();
       for (const row of ErjianPublicData.rows) {
         const item = expected.get(row.original) ?? { roles:0, sources:0 };
@@ -194,6 +268,7 @@ async function verifyDesktop(browser, origin) {
       for (const [original, count] of expected) {
         field.value = original;
         field.dispatchEvent(new Event("input"));
+        await Promise.all(Array.from(document.querySelectorAll("#matches img"),img=>img.decode()));
         const cards = Array.from(document.querySelectorAll("#matches article"))
           .filter(card => card.querySelector("h3 .glyph").textContent === original);
         const sourceCount = cards.reduce((total, card) => total + card.querySelectorAll("ol li").length, 0);
@@ -223,7 +298,7 @@ async function verifyDesktop(browser, origin) {
     assert.equal(observations.assets.get(base + "chat-data.js"), 200);
     assert.equal(observations.assets.get(base + "full-data.js"), 200);
     assert.deepEqual(observations.errors, [], "桌面浏览器或资源错误");
-    console.log("桌面浏览器通过：首次完整、示例、高字形、两模式 TXT 与 PDF、751／296 条正文、813 个角色及 916 条分源、无效缓存与清除");
+    console.log("桌面浏览器通过：两模式 TXT 与 PDF、真实剪贴板及 IVS、751／225 条正文、813 个角色及 916 条分源、缓存恢复与清除");
   } finally {
     await context.close();
   }

@@ -3,6 +3,8 @@
   const data = ErjianPublicData;
   const chat = ErjianChatMapping;
   const fullText = ErjianPublicFullText;
+  const display = ErjianDisplay;
+  const qualifications = ErjianChatQualifications;
   const $ = id => document.getElementById(id);
   const input = $("source");
   const result = $("result");
@@ -42,15 +44,39 @@
   const codepoints = text => Array.from(text, char =>
     "U+" + char.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")
   ).join(" ");
-  function appendVersion(parent, pair, original) {
+  function resolvedPair(published, local, qualified) {
+    if (!local) return published;
+    if (qualified) return [qualified.text, qualified.text];
+    return [published[0], local[1]];
+  }
+
+  function defaultPair(original) {
+    return resolvedPair(display.defaults[original] ?? fullText.defaults[original],
+      bundle?.defaults.get(original), qualifications.defaults[original]);
+  }
+
+  function appendVersion(parent, pair, original, qualification) {
     const [token, drawing] = pair;
     const title = token === original
       ? "保留原字"
       : ErjianArticleModes.hasPrivate(token) ? "项目简形" : "标准简形";
     parent.append(node("span", title));
-    if (token !== original && drawing) parent.append(" ", node("span", drawing, "glyph"));
+    if ((token !== original && drawing) || qualification) {
+      const glyph = node("span", drawing, "glyph");
+      if (qualification && drawing === token) glyph.classList.add("face-" + qualification.font);
+      parent.append(" ", glyph);
+    }
+    const copy = node("button", "复制字", "link-button");
+    copy.type = "button";
+    copy.setAttribute("aria-label", "复制 " + codepoints(token));
+    copy.addEventListener("click", async () => {
+      const ok = await copyText(token);
+      copy.textContent = ok ? "已复制" : "请选中文字复制";
+    });
+    parent.append(" ", copy);
     parent.append(" ", node("code", codepoints(token)));
-    if (!drawing) parent.append(" ", node("span", "字形尚未随网页发布", "quiet"));
+    if (qualification) parent.append(" ", node("span", "核准字面 · " + qualification.family, "quiet"));
+    if (!drawing) parent.append(" ", node("span", "字形见下方图版", "quiet"));
   }
 
   function renderLookup() {
@@ -63,12 +89,17 @@
     }
     const byCode = /^u\+[0-9a-f]{4,6}(?:\s+u\+[0-9a-f]{4,6})*$/i.test(needle);
     const code = byCode ? needle.toUpperCase().replace(/\s+/g, " ") : codepoints(needle);
-    const match = (version, pair) => version?.code === code || version?.text === needle || (pair && codepoints(pair[0]) === code);
+    const match = pair => pair && codepoints(pair[0]) === code;
     let count = 0;
     for (const [index, row] of data.rows.entries()) {
-      const full = bundle?.rows[index] ?? fullText.rows[index];
-      if (code !== codepoints(row.original) && !match(row.default, full.default) &&
-          !row.sources.some((source, i) => match(source, full.sources[i].glyph))) continue;
+      const base = fullText.rows[index];
+      const current = bundle?.rows[index];
+      const defPair = row.default ? defaultPair(row.original) : null;
+      const sourcePairs = base.sources.map((src,i) => {
+        const key = index + "/" + i;
+        return resolvedPair(display.sources[key] ?? src.glyph, current?.sources[i].glyph, qualifications.sources[key]);
+      });
+      if (code !== codepoints(row.original) && !match(defPair) && !sourcePairs.some(match)) continue;
       count++;
       const card = node("article", null, "record");
       const heading = node("h3");
@@ -77,7 +108,7 @@
       card.append(heading, node("p", row.group, "quiet"));
       if (row.default) {
         const def = node("p", "文章转换 · ");
-        appendVersion(def, full.default, row.original);
+        appendVersion(def, defPair, row.original, qualifications.defaults[row.original]);
         card.append(def);
       }
       const list = node("ol");
@@ -85,10 +116,14 @@
         const key = { A:"汇总表", B:"1981 修订稿", B1981:"1981 修订稿", USER:"项目规则", ANALOGY:"原位类推" }[source.key] || "项目收录";
         const label = key + (source.page ? " 第 " + source.page + " 页" : "");
         const item = node("li", label + " · ");
-        appendVersion(item, full.sources[i].glyph, row.original);
+        appendVersion(item, sourcePairs[i], row.original, qualifications.sources[index + "/" + i]);
         list.append(item);
       }
       if (list.childElementCount) card.append(list);
+      const image = node("img", null, "reference-card");
+      image.alt = row.original + (row.role === "whole" ? "整字" : "偏旁") + "的字形、构形说明和分源对照";
+      image.src = "reference/" + String(index).padStart(3,"0") + ".png";
+      card.append(image);
       lookup.append(card);
     }
     $("found").textContent = count ? "找到 " + count + " 条" : "字表中没有匹配项";
@@ -133,7 +168,7 @@
     }
 
     const held = new Map();
-    const getPair = token => bundle?.defaults.get(token) ?? fullText.defaults[token];
+    const getPair = token => Object.hasOwn(fullText.defaults,token) ? defaultPair(token) : undefined;
     function hold(token) { held.set(token, (held.get(token) || 0) + 1); }
     const converted = ErjianArticleModes.convert(source, token => {
       const complete = getPair(token);
@@ -143,7 +178,7 @@
           if (indexedOriginals.has(token)) hold(token);
           return null;
         }
-        return [output, complete?.[1] ?? output];
+        return [output, output];
       }
       if (!complete) return null;
       if (complete[1]) return complete;
@@ -306,23 +341,24 @@
     event.clipboardData.setData("text/plain", text);
     event.preventDefault();
   });
-  $("copy").addEventListener("click", async () => {
-    const text = article?.result;
-    if (!text) return;
+  async function copyText(text) {
     try {
       await navigator.clipboard.writeText(text);
-      status.textContent = "已复制。";
+      return true;
     } catch {
       const box = node("textarea", null, "copy-fallback");
       box.value = text;
       document.body.append(box);
       box.select();
       try {
-        status.textContent = document.execCommand("copy") ? "已复制。" : "可用下载 TXT 保存转换文字。";
+        return document.execCommand("copy");
       } finally {
         box.remove();
       }
     }
+  }
+  $("copy").addEventListener("click", async () => {
+    if (article?.result) status.textContent = await copyText(article.result) ? "已复制。" : "可用下载 TXT 保存转换文字。";
   });
   $("txt").addEventListener("click", () => {
     if (!article?.result) return;

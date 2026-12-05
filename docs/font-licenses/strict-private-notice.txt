@@ -1,0 +1,3 @@
+(c) Copyright 1994-1999, Arphic Technology Co., Ltd.; (c) Copyright 2009-2025, Andrew West.
+
+2026-12-05. Selected glyphs from BabelStone Han and BabelStone Han Extra were remapped to eight project private-use code points. The public source contour points were scaled and translated. Coordinates and metrics were verified against the designated local forms. Distributed under the Arphic Public License. See han.txt.

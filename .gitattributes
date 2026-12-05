@@ -1,3 +1,5 @@
 # Keep upstream license files byte-for-byte, including line endings.
 /docs/font-licenses/*.txt -text -whitespace
 /docs/fonts/*.ttf binary
+/docs/fonts/*.woff binary
+/docs/reference/*.png binary

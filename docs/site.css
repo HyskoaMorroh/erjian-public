@@ -19,7 +19,7 @@
   --sans: "Source Sans 3", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
   --serif: "Noto Serif CJK SC", "Songti SC", SimSun, serif;
   --mono: "IBM Plex Mono", Consolas, ui-monospace, monospace;
-  --glyph-font: "ErjianCompleteLocal", EJ-project, EJ-kui, var(--output-font, var(--serif));
+  --glyph-font: "ErjianCompleteLocal", EJ-project, EJ-zhan, EJ-four-components, EJ-strict-private, var(--strict-output-fonts), EJ-kui, EJ-reading, var(--output-font, var(--serif));
   --page: min(75rem, calc(100% - 3rem));
   color: var(--ink);
   background: var(--canvas);
@@ -181,6 +181,15 @@ summary { cursor: pointer; font-weight: 650; }
 .record ol { padding-inline-start: 1.45rem; margin: .6rem 0 0; border-top: 1px solid var(--soft-line); }
 .record li { padding-top: .35rem; }
 .glyph { font-size: 2.25rem; line-height: 1.35; }
+.reference-card { display: block; width: min(100%, 635px); height: auto; margin-top: .8rem; }
+.glyph.face-han { font-family: EJ-strict-han, var(--glyph-font); }
+.glyph.face-han-extra { font-family: EJ-strict-han-extra, var(--glyph-font); }
+.glyph.face-simsun { font-family: EJ-strict-simsun, var(--glyph-font); }
+.glyph.face-simextb { font-family: EJ-strict-simextb, var(--glyph-font); }
+.glyph.face-simextg { font-family: EJ-strict-simextg, var(--glyph-font); }
+.glyph.face-jigmo { font-family: EJ-strict-jigmo, var(--glyph-font); }
+.glyph.face-ipa { font-family: EJ-strict-ipa, var(--glyph-font); }
+.glyph.face-plangothic { font-family: EJ-strict-plangothic, var(--glyph-font); }
 .record li .glyph, .record > p .glyph { margin-inline: .1rem; color: var(--vermillion-dark); vertical-align: middle; }
 code { font: .79rem/1.6 var(--mono); font-variant-numeric: tabular-nums; color: #5c3e37; }
 footer { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem .85rem; flex-wrap: wrap; padding: .8rem 0 1.4rem; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); }

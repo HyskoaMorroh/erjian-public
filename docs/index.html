@@ -7,16 +7,20 @@
   <meta name="description" content="查阅第二次汉字简化方案的原印字形，转换文章并导出高清 PDF。">
   <meta name="theme-color" content="#173738">
   <title>二简汉字 · 文章转换与字形查询</title>
-  <link rel="stylesheet" href="fonts.css?v=4">
-  <link rel="stylesheet" href="site.css?v=6">
+  <link rel="stylesheet" href="fonts.css?v=7">
+  <link rel="stylesheet" href="strict-fonts.css">
+  <link rel="stylesheet" href="strict-private.css">
+  <link rel="stylesheet" href="four-components.css">
+  <link rel="stylesheet" href="site.css?v=8">
   <script src="data.js?v=2" defer></script>
-  <script src="chat-data.js?v=2" defer></script>
-  <script src="full-data.js?v=4" defer></script>
+  <script src="chat-data.js?v=8" defer></script>
+  <script src="full-data.js?v=7" defer></script>
+  <script src="display-data.js?v=8" defer></script>
   <script src="local-bundle.js?v=5" defer></script>
   <script src="article-modes.js?v=2" defer></script>
   <script src="document-text.js" defer></script>
   <script src="article-pdf.js?v=2" defer></script>
-  <script src="app.js?v=6" defer></script>
+  <script src="app.js?v=8" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#source">跳到文章转换</a>
@@ -91,11 +95,11 @@
         <div id="held-chars" class="chips"></div>
       </details>
       <div class="font-status">
-        <p id="bundle-status" class="quiet" role="status">网页自动载入公开字形。其余项目字形可随本机正式目录的「打开 GitHub 完整版」入口载入。</p>
+        <p id="bundle-status" class="quiet" role="status">网页自动加载随附字体。单字查询配有逐来源字形图版。完整文章的本机配套字库可从正式目录自动载入。</p>
         <button id="clear-bundle" type="button" class="secondary" hidden>移除本机字库</button>
         <details class="display-help">
           <summary>显示说明</summary>
-          <p>聊天模式保留需要自造字的原字。罕见标准字的显示取决于接收端字库。</p>
+          <p>聊天模式只转换逐源核准的标准字。发送后，罕见字和异体序列的字形由收件设备的字体决定。</p>
         </details>
       </div>
     </section>

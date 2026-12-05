@@ -1,0 +1,1 @@
+Four source-based project forms. Glyph components from Jigmo and Jigmo3 by Kamichi Koichi, CC0. Modified 2026-12-05 to follow the adopted historical forms. This font maps four private-use code points. See jigmo.txt.

@@ -64,8 +64,10 @@ footer { padding: 1.4rem 0 2rem; color: var(--muted); }
   textarea, .result { height: 12rem; }
 }
 
-.result, .glyph { font-family: "ErjianCompleteLocal", EJ-kui, var(--output-font, var(--serif)); }
+.result, .glyph { font-family: "ErjianCompleteLocal", EJ-project, EJ-kui, var(--output-font, var(--serif)); }
 .mode-panel { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; margin:.8rem 0 .4rem; }
 .mode-panel select { font:inherit; padding:.36rem .6rem; border:1px solid var(--line); border-radius:.4rem; background:var(--surface); color:var(--ink); }
-.bundle-label { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
 .copy-fallback { position:fixed; left:-10000px; top:0; width:1px; height:1px; }
+.lookup-form { display:flex; align-items:center; gap:.55rem; max-width:28rem; }
+.lookup-form input { min-width:0; flex:1; }
+.lookup-form button { flex:none; }

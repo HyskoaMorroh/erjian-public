@@ -1,0 +1,6 @@
+(c) Copyright 1994-1999, Arphic Technology Co., Ltd.; (c) Copyright 2009-2022, Andrew West.
+(c) Copyright 1994-1999, Arphic Technology Co., Ltd.; (c) Copyright 2009-2025, Andrew West.
+
+Modified 2026-11-22: original APL sources independently replayed and experimental second-stage glyphs remapped exclusively to 462 actual PUA outputs. No ordinary CJK codepoint is overridden. All source versions and changes are recorded in the companion build ledger. Full effective-source stroke review pending; review candidate only, uninstalled, not a receiver release.
+
+Modified 2026-12-05: retained only 71 replayed glyphs from the v05 APL build whose points, contour ends, on-curve flags and horizontal metrics equal the currently adopted routes. No ordinary CJK character is remapped. Rights remain with the original copyright holders under the Arphic Public License.

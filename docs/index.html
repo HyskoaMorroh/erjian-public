@@ -6,15 +6,16 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
   <meta name="description" content="在本机转换和查询第二次汉字简化方案字形，查看不同原印的记录并导出高清 PDF。">
   <title>二简汉字 · 文章转换与字形查询</title>
-  <link rel="stylesheet" href="fonts.css?v=2">
-  <link rel="stylesheet" href="site.css?v=2">
+  <link rel="stylesheet" href="fonts.css?v=4">
+  <link rel="stylesheet" href="site.css?v=4">
   <script src="data.js?v=2" defer></script>
   <script src="chat-data.js?v=2" defer></script>
+  <script src="full-data.js?v=4" defer></script>
   <script src="local-bundle.js?v=3" defer></script>
   <script src="article-modes.js?v=2" defer></script>
   <script src="document-text.js" defer></script>
   <script src="article-pdf.js?v=2" defer></script>
-  <script src="app.js?v=3" defer></script>
+  <script src="app.js?v=4" defer></script>
 </head>
 <body>
   <header class="mast">
@@ -38,10 +39,9 @@
           <option value="full" selected>完整简化</option>
           <option value="standard">仅标准字（聊天分享）</option>
         </select>
-        <label for="bundle-file" class="bundle-label">载入完整字库 <input id="bundle-file" type="file" accept=".erjian,application/json" aria-describedby="bundle-status"></label>
         <button id="clear-bundle" type="button" class="secondary" hidden>移除本机字库</button>
       </div>
-      <p id="bundle-status" class="quiet" role="status">可从本机正式目录打开 GitHub 完整版，或在此选择「二简完整字库.erjian」。首次载入后，此浏览器会记住字库。</p>
+      <p id="bundle-status" class="quiet" role="status">网页自动载入公开字形。本机正式目录的「打开 GitHub 完整版」入口可自动带入其余项目字形。</p>
       <p class="quiet">聊天分享转换正式字表采用的标准字。项目自造字对应的原字保留。罕见标准字的显示取决于接收端字库。</p>
       <div class="editors">
         <div class="editor">
@@ -70,9 +70,12 @@
     </section>
     <section id="lookup" class="section" aria-labelledby="lookup-title">
       <h2 id="lookup-title">单字查询</h2>
-      <p class="quiet">输入原字、标准简形或 U+ 码位。载入完整字库后可同时查阅项目自造字和分源字形。</p>
-      <label class="sr-only" for="query">查询字形</label>
-      <input type="search" id="query" maxlength="35" placeholder="例如 楝、𰁓、U+30053" autocomplete="off">
+      <p class="quiet">输入原字、简形或 U+ 码位，可分别查看整字、偏旁和原表条目。</p>
+      <form id="lookup-form" class="lookup-form" role="search">
+        <label class="sr-only" for="query">查询字形</label>
+        <input type="search" id="query" maxlength="35" placeholder="例如 高、姨、U+2BC06" autocomplete="off">
+        <button type="submit">查字</button>
+      </form>
       <p id="found" class="quiet" role="status"></p>
       <div id="matches" class="matches"></div>
     </section>

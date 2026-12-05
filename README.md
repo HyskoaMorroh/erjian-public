@@ -1,26 +1,27 @@
 # 二简汉字
 
-查看两份二简原印的收录，转换文章，按原字、简形和码位查字，并导出高清 PDF。
+**[打开在线转换与查询](https://hyskoamorroh.github.io/erjian-public/)**
 
-## 打开网页
+- **完整简化（默认）**输出全部 751 条正文映射。网页自动载入已发布字形，尚未发布的项目字形在预览中暂显示原字，复制和 TXT 仍保留完整码位。从本机正式目录打开 GitHub 完整版，可自动载入其余字形。
+- **仅标准字（聊天分享）**转换现行正式字表的全部 296 条标准码。需要项目自造字的 455 个原字照录。例如「姨展」输出「𫰆展」。
+- **单字查询**支持按原字、简形或码位查找 813 个角色及 916 条分源记录。试查「高」可见已公开的整字简形。
+- **PDF 与 TXT**可直接下载。完整模式缺少公开字形时，按钮标为「下载预览 PDF」，导出的文件与屏幕显示一致。
 
-**[直接打开在线转换与查询](https://hyskoamorroh.github.io/erjian-public/)**
+## 开发与发布
 
-- **完整简化（默认）｜751 条正文映射。** 包含全部 296 条标准简形和 455 条项目自造简形。可从本机正式目录打开 GitHub 完整版，或载入同版的 `二简完整字库.erjian`。同时可查询 813 个字形角色、916 条分源记录。
-- **仅标准字（聊天分享）｜296 条正文映射。** 转换现行正式字表采用的全部 GB 2312、GBK、GB 18030 或 Unicode CJK 标准简形。需要项目自造简形的 455 个原字照录。例「姨展」输出「𫰆展」。罕见标准字及异体序列的显示取决于接收设备的字库。
-- 两种模式均提供复制、TXT 和 A4 300 DPI 可搜索 PDF。文章与配套文件由当前浏览器读取。从本机正式目录一键打开 GitHub 完整版，或手动选择配套文件一次。网站将字库保存在当前浏览器配置文件，方便以后自动载入。网页提供移除入口。
+GitHub Actions 在部署前运行发布清单和 Chromium 交互测试。
 
-## 部署到 GitHub Pages
+```sh
+npm ci
+npx playwright install chromium
+npm run check
+npm run test:browser
+```
 
-1. 新建仓库，从本目录提交，默认分支设为 `main`。
-2. 在 **Settings → Pages → Build and deployment** 将 **Source** 设为 **GitHub Actions**。
-3. 推送 `main`，在 **Actions → GitHub Pages** 查看部署，也可点击 **Run workflow**。
-4. 打开部署给出的 Pages URL。网页支持在仓库名子路径下运行。
-
-本地可执行 `python -m http.server 8000 --directory docs`，然后打开 `http://localhost:8000/`。检查发布包可运行 `node scripts/check-public.mjs`。
+GitHub Pages 使用仓库的 GitHub Actions 发布流程。本站可在仓库名子路径下运行。
 
 ## 来源与许可
 
 汇总表有效条目和《第二次汉字简化方案（修订草案）征求意见表》（1981）分别列出。适用的有效源版冲突依 1981 条款处理。整字与偏旁用途分开。
 
-网页所附开放字面及其原许可见 [来源和字体许可](docs/credits.html)。个人配套字库、私人会话和工作记录不在公开提交中。
+[来源和字体许可](docs/credits.html)

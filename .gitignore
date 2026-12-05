@@ -3,6 +3,8 @@
 !/README.md
 !/.gitignore
 !/.gitattributes
+!/package.json
+!/package-lock.json
 !/.github/
 !/.github/workflows/
 /.github/*
@@ -19,6 +21,7 @@
 !/docs/app.js
 !/docs/data.js
 !/docs/chat-data.js
+!/docs/full-data.js
 !/docs/local-bundle.js
 !/docs/article-modes.js
 !/docs/article-pdf.js
@@ -28,14 +31,19 @@
 /docs/fonts/*
 !/docs/fonts/han-reviewed.ttf
 !/docs/fonts/kui-reviewed.ttf
+!/docs/fonts/project-reviewed.ttf
 !/docs/fonts/han-extra-reviewed.ttf
 !/docs/fonts/ipa.ttf
 !/docs/fonts/jigmo.ttf
 /docs/font-licenses/*
 !/docs/font-licenses/han.txt
+!/docs/font-licenses/project-apl.txt
+!/docs/font-licenses/project-notice.txt
 !/docs/font-licenses/han-extra.txt
 !/docs/font-licenses/ipa.txt
 !/docs/font-licenses/jigmo.txt
 !/scripts/
 /scripts/*
 !/scripts/check-public.mjs
+!/scripts/test-browser.mjs
+!/scripts/check-live.mjs

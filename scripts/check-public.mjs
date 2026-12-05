@@ -8,17 +8,18 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const docs = path.join(root, 'docs');
 const files = [
-  '.gitignore', '.gitattributes', '.github/workflows/pages.yml', 'README.md', 'scripts/check-public.mjs',
+  '.gitignore', '.gitattributes', '.github/workflows/pages.yml', 'README.md', 'package.json', 'package-lock.json',
+  'scripts/check-public.mjs', 'scripts/test-browser.mjs', 'scripts/check-live.mjs',
   'docs/.nojekyll', 'docs/index.html', 'docs/credits.html', 'docs/fonts.css', 'docs/site.css',
-  'docs/data.js', 'docs/chat-data.js', 'docs/local-bundle.js', 'docs/app.js', 'docs/article-modes.js', 'docs/article-pdf.js', 'docs/document-text.js',
-  'docs/fonts/kui-reviewed.ttf', 'docs/fonts/han-reviewed.ttf', 'docs/fonts/han-extra-reviewed.ttf', 'docs/fonts/ipa.ttf', 'docs/fonts/jigmo.ttf',
-  'docs/font-licenses/han.txt', 'docs/font-licenses/han-extra.txt', 'docs/font-licenses/ipa.txt', 'docs/font-licenses/jigmo.txt'
+  'docs/data.js', 'docs/chat-data.js', 'docs/full-data.js', 'docs/local-bundle.js', 'docs/app.js', 'docs/article-modes.js', 'docs/article-pdf.js', 'docs/document-text.js',
+  'docs/fonts/project-reviewed.ttf', 'docs/fonts/kui-reviewed.ttf', 'docs/fonts/han-reviewed.ttf', 'docs/fonts/han-extra-reviewed.ttf', 'docs/fonts/ipa.ttf', 'docs/fonts/jigmo.ttf',
+  'docs/font-licenses/project-apl.txt', 'docs/font-licenses/project-notice.txt', 'docs/font-licenses/han.txt', 'docs/font-licenses/han-extra.txt', 'docs/font-licenses/ipa.txt', 'docs/font-licenses/jigmo.txt'
 ].sort();
 
 function walk(folder, rel = '') {
   return fs.readdirSync(folder, {withFileTypes:true}).flatMap(entry => {
     const where = path.posix.join(rel,entry.name);
-    if (where === '.git') return [];
+    if (where === '.git' || where === 'node_modules') return [];
     assert(!entry.isSymbolicLink(), 'Symbolic link in package ' + where);
     return entry.isDirectory() ? walk(path.join(folder,entry.name),where) : [where];
   });
@@ -46,12 +47,42 @@ for (const name of files.filter(name => !name.endsWith('.ttf') && !name.startsWi
 const context = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(docs,'data.js'),'utf8'),context);
 const data = context.ErjianPublicData;
+vm.runInContext(fs.readFileSync(path.join(docs,'full-data.js'),'utf8'),context);
+const full = context.ErjianPublicFullText;
+assert.equal(Object.keys(full.defaults).length,data.defaults);
+assert.equal(full.rows.length,data.roles);
+assert.equal(full.defaults['高'][1],String.fromCodePoint(0xe13c));
+assert.equal(full.defaults['展'][1],null);
+assert.equal(full.defaults['姨'][0],String.fromCodePoint(0x2bc06));
+const publicPoints = new Set(full.projectFont.codepoints);
+const toCode = token => Array.from(token,ch=>'U+'+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')).join(' ');
+assert.equal(publicPoints.size,71);
+const checkPair = pair => {
+  assert(Array.isArray(pair) && pair.length===2 && typeof pair[0]==='string' && pair[0]);
+  assert(pair[1]===null || (typeof pair[1]==='string' && pair[1]));
+  if (pair[1] && hasPrivate.test(pair[1])) assert(publicPoints.has(toCode(pair[1])));
+};
+for (const pair of Object.values(full.defaults)) checkPair(pair);
+for (const [index,row] of full.rows.entries()) {
+  const baseline = data.rows[index];
+  assert.equal(row.sources.length,baseline.sources.length);
+  if (baseline.default) {
+    checkPair(row.default);
+    assert.equal(row.default.join('|'),full.defaults[baseline.original].join('|'));
+  } else assert.equal(row.default,null);
+  for (const source of row.sources) checkPair(source.glyph);
+}
+const landing = fs.readFileSync(path.join(docs,'index.html'),'utf8');
+assert(!landing.includes('id="bundle-file"'));
+assert(landing.includes('value="full" selected'));
 vm.runInContext(fs.readFileSync(path.join(docs,'chat-data.js'),'utf8'),context);
 const chat = context.ErjianChatMapping;
 assert.equal(Object.keys(chat).length,296);
 assert.equal(chat['姨'],String.fromCodePoint(0x2bc06));
 assert(!Object.hasOwn(chat,'展'));
 assert(!hasPrivate.test(JSON.stringify(chat)));
+assert.deepEqual(Object.keys(full.defaults).filter(original=>!hasPrivate.test(full.defaults[original][0])).sort(),Object.keys(chat).sort());
+for (const [ch,text] of Object.entries(chat)) assert.equal(full.defaults[ch][0],text);
 for (const [original,text] of Object.entries(data.mapping)) assert.equal(chat[original],text);
 for (const [original,text] of Object.entries(chat)) assert(data.rows.some(row=>row.original===original && row.default &&
   row.default.code===Array.from(text,ch=>'U+'+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')).join(' ')),original);
@@ -69,7 +100,7 @@ assert.equal(data.sources,data.rows.reduce((n,row) => n+row.sources.length,0));
 assert.equal(data.publicSourceStandardCount,data.rows.flatMap(row=>row.sources).filter(item=>item.state==='standard').length);
 assert.equal(data.states.standard,Object.keys(data.mapping).length);
 const byFont = new Map(data.fonts.map(font => [font.id,font]));
-for (const f of [...data.fonts,data.kuiRenderFont]) {
+for (const f of [...data.fonts,data.kuiRenderFont,full.projectFont]) {
   const font = fs.readFileSync(path.join(docs,f.file));
   assert.equal(createHash('sha256').update(font).digest('hex'),f.assetSHA256);
   assert(fs.statSync(path.join(docs,f.licenseFile)).size > 1000);

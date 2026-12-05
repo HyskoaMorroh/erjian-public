@@ -19,7 +19,7 @@
   --sans: "Source Sans 3", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
   --serif: "Noto Serif CJK SC", "Songti SC", SimSun, serif;
   --mono: "IBM Plex Mono", Consolas, ui-monospace, monospace;
-  --glyph-font: "ErjianCompleteLocal", EJ-project, EJ-zhan, EJ-four-components, EJ-strict-private, var(--strict-output-fonts), EJ-kui, EJ-reading, var(--output-font, var(--serif));
+  --glyph-font: "ErjianCompleteLocal", EJ-project, EJ-zhan, EJ-four-components, EJ-honoka-replayed, EJ-strict-private, var(--strict-output-fonts), EJ-kui, EJ-reading, var(--output-font, var(--serif));
   --page: min(75rem, calc(100% - 3rem));
   color: var(--ink);
   background: var(--canvas);

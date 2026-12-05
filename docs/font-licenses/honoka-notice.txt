@@ -1,0 +1,5 @@
+GlyphWiki contributors and Honoka55. Source font honoka55_erjian, version 1.001 (2023-09-15).
+https://github.com/Honoka55/honoka55.github.io/blob/935ac9d0bd25fdf050dd936bdd1c397ab834ba85/fonts/erjian.ttf
+Source website repository license: CC BY 4.0. https://creativecommons.org/licenses/by/4.0/
+GlyphWiki data and font license: https://en.glyphwiki.org/wiki/GlyphWiki:License
+Changes on 2026-12-05: selected four glyphs, scaled and translated their outlines, assigned new private-use code points, and set project metrics. All source contributors retain their attribution. No endorsement is implied.

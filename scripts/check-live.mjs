@@ -12,7 +12,7 @@ const checks = [
   "display-data.js","strict-fonts.css","strict-private.css","four-components.css",
   "fonts/strict-han.ttf","fonts/strict-han-extra.ttf","fonts/strict-plangothic.ttf",
   "fonts/strict-private-apl.ttf","fonts/four-components.ttf","fonts/reading.woff","fonts/zhan.ttf",
-  "reference/000.png","reference/013.png","reference/812.png"
+  "honoka-replayed.css","fonts/honoka-replayed.ttf","reference/000.png","reference/013.png","reference/812.png"
 ];
 const sha256 = data => createHash("sha256").update(data).digest("hex");
 const expected = await Promise.all(checks.map(async name => {

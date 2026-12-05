@@ -12,6 +12,7 @@ const files = [
   'scripts/check-public.mjs', 'scripts/test-browser.mjs', 'scripts/check-live.mjs',
   'docs/display-data.js','docs/strict-fonts.css','docs/strict-private.css',
   'docs/four-components.css','docs/fonts/four-components.ttf','docs/font-licenses/four-components-notice.txt',
+  'docs/honoka-replayed.css','docs/fonts/honoka-replayed.ttf','docs/font-licenses/honoka-notice.txt','docs/font-licenses/honoka-CC-BY-4.0.txt',
   'docs/fonts/reading.woff','docs/fonts/zhan.ttf','docs/fonts/strict-han.ttf','docs/fonts/strict-han-extra.ttf',
   'docs/fonts/strict-plangothic.ttf','docs/fonts/strict-private-apl.ttf',
   'docs/font-licenses/plangothic.txt','docs/font-licenses/strict-private-notice.txt',
@@ -111,7 +112,7 @@ const modes = await import('../docs/article-modes.js');
 const paired = modes.default.convert("姨展", ch => ch === "姨" ? [chat[ch],String.fromCodePoint(0xe000)] : undefined, "standard");
 assert.equal(paired.result, chat['姨'] + '展');
 assert.equal(modes.default.copySelection(paired,0,1),chat['姨']);
-const styles = ['fonts.css','strict-fonts.css','strict-private.css','four-components.css'].map(name=>fs.readFileSync(path.join(docs,name),'utf8')).join('\n');
+const styles = ['fonts.css','strict-fonts.css','strict-private.css','four-components.css','honoka-replayed.css'].map(name=>fs.readFileSync(path.join(docs,name),'utf8')).join('\n');
 for (const [,src] of styles.matchAll(/url\("([^"]+)"\)/g)) assets.push(src.split(/[?#]/)[0]);
 for (const src of assets) assert(files.includes('docs/'+src) && fs.existsSync(path.join(docs,src)), '失效的公开资源 '+src);
 assert(!hasPrivate.test(JSON.stringify(data)), '公开字表含私用码');

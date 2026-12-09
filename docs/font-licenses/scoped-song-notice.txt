@@ -1,0 +1,3 @@
+(c) Copyright 1994-1999, Arphic Technology Co., Ltd.; (c) Copyright 2009-2022, Andrew West.
+Source: https://www.babelstone.co.uk/Fonts/Erjian.html
+2026-12-05. Subset of BabelStone Erjian 1 and 2. Historical forms remapped to individually reviewed project code positions. Original outlines and metrics retained. Distributed under the Arphic Public License (project-apl.txt).

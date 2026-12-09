@@ -16,10 +16,10 @@
   --night: #173738;
   --night-muted: #d2e2da;
   --focus: #296c76;
-  --sans: "Source Sans 3", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
-  --serif: "Noto Serif CJK SC", "Songti SC", SimSun, serif;
+  --serif: EJ-reading, EJ-rare, "Noto Serif CJK SC", "Songti SC", SimSun, serif;
+  --sans: "Source Sans 3", var(--serif);
   --mono: "IBM Plex Mono", Consolas, ui-monospace, monospace;
-  --glyph-font: "ErjianCompleteLocal", EJ-project, EJ-zhan, EJ-four-components, EJ-honoka-replayed, EJ-strict-private, var(--strict-output-fonts), EJ-kui, EJ-reading, var(--output-font, var(--serif));
+  --glyph-font: var(--extra-form-fonts), EJ-source-project-yao, EJ-position-fix, EJ-position-forms, EJ-flat-zhui, EJ-zhi-meng-ji, EJ-frame-ghost, EJ-rain-dish, EJ-scoped-song, EJ-honoka-replayed, EJ-strict-private, EJ-zhan, EJ-four-components, EJ-project, var(--article-fonts), EJ-kui, "ErjianCompleteLocal", EJ-a10-originals, EJ-reading, EJ-rare, var(--output-font, var(--serif));
   --page: min(75rem, calc(100% - 3rem));
   color: var(--ink);
   background: var(--canvas);
@@ -115,7 +115,7 @@ textarea { resize: vertical; caret-color: var(--teal); }
 textarea::placeholder, input::placeholder, .result:empty::before { color: var(--muted); opacity: 1; }
 .result { overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .result:empty::before { content: "转换结果会显示在这里"; color: var(--muted); font: .9rem/1.8 var(--sans); }
-.result, .glyph { font-family: var(--glyph-font); }
+.result, .glyph { font-family: var(--glyph-font); font-weight: 400; font-synthesis: none; }
 
 button, .lookup-examples a {
   min-height: 2.75rem;
@@ -178,9 +178,16 @@ summary { cursor: pointer; font-weight: 650; }
 .record h3 > span:nth-of-type(2) { padding: .12rem .43rem; border-radius: .24rem; color: var(--teal-dark); background: var(--teal-soft); font-size: .83rem; }
 .record > p { margin-top: .42rem; }
 .record > p:nth-of-type(2) { padding: .4rem .52rem; border-radius: .24rem; background: var(--clay); }
+.glyph-encoding { display: block; font-size: .78rem; line-height: 1.45; margin: .22rem 0; }
+.glyph-encoding > span { display: block; overflow-wrap: anywhere; }
+.glyph-encoding .encoding-group { white-space: nowrap; }
+.pending-original { display: block; width: 5rem; max-width: 100%; margin: .4rem 0; image-rendering: pixelated; }
 .record ol { padding-inline-start: 1.45rem; margin: .6rem 0 0; border-top: 1px solid var(--soft-line); }
 .record li { padding-top: .35rem; }
 .glyph { font-size: 2.25rem; line-height: 1.35; }
+.reference-inline { position:relative; display:inline-block; width:1em; line-height:1; vertical-align:-.07em; color:transparent; }
+.reference-inline img { display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; mix-blend-mode:multiply; }
+.record li .reference-inline, .record > p .reference-inline { color:transparent; }
 .reference-card { display: block; width: min(100%, 635px); height: auto; margin-top: .8rem; }
 .glyph.face-han { font-family: EJ-strict-han, var(--glyph-font); }
 .glyph.face-han-extra { font-family: EJ-strict-han-extra, var(--glyph-font); }
@@ -188,8 +195,12 @@ summary { cursor: pointer; font-weight: 650; }
 .glyph.face-simextb { font-family: EJ-strict-simextb, var(--glyph-font); }
 .glyph.face-simextg { font-family: EJ-strict-simextg, var(--glyph-font); }
 .glyph.face-jigmo { font-family: EJ-strict-jigmo, var(--glyph-font); }
+.glyph.face-jigmo-main { font-family: EJ-strict-jigmo-main, var(--glyph-font); }
+.glyph.face-jigmo2 { font-family: EJ-strict-jigmo2, var(--glyph-font); }
 .glyph.face-ipa { font-family: EJ-strict-ipa, var(--glyph-font); }
 .glyph.face-plangothic { font-family: EJ-strict-plangothic, var(--glyph-font); }
+.glyph.face-fangsong { font-family: EJ-strict-fangsong, var(--glyph-font); }
+.glyph.face-source-standard-song { font-family: EJ-strict-source-standard-song, var(--glyph-font); }
 .record li .glyph, .record > p .glyph { margin-inline: .1rem; color: var(--vermillion-dark); vertical-align: middle; }
 code { font: .79rem/1.6 var(--mono); font-variant-numeric: tabular-nums; color: #5c3e37; }
 footer { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem .85rem; flex-wrap: wrap; padding: .8rem 0 1.4rem; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); }
@@ -221,6 +232,24 @@ footer { display: flex; align-items: baseline; justify-content: space-between; g
   .section-head { flex-wrap: wrap; margin-bottom: .78rem; }
   .font-status > p { flex-basis: 100%; }
 }
+#lookup-catalog { margin: .5rem 0 1rem; }
+#lookup-catalog ul { list-style: none; margin: .42rem 0 .8rem; padding: 0; }
+#lookup-catalog > ul, #lookup-catalog li > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+#lookup-catalog li > ul { padding-inline-start: .8rem; margin-bottom: 0; }
+#lookup-catalog > ul > li:has(> ul) { flex-basis: 100%; }
+#lookup-catalog button {
+  background: transparent;
+  color: inherit;
+  border: 1px solid #9fbdb6;
+  padding: .35rem .65rem;
+  min-height: 2.65rem;
+  text-align: start;
+}
+#lookup-catalog button:hover, #lookup-catalog button[aria-pressed="true"] { background: #e4f0eb; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; }
 }

@@ -189,9 +189,16 @@
       canvas.height + " /ColorSpace " + space + " /BitsPerComponent 8 " + compression, image);
   }
 
-  async function create({ text, display = text, element, onProgress } = {}) {
+  async function create({ text, display = text, element, onProgress, artwork = new Map() } = {}) {
     if (!element || typeof text !== "string" || !text.trim()) throw new Error("请先转换文章，再导出 PDF。");
     const style = getComputedStyle(element);
+    const images = new Map();
+    for (const [token, src] of artwork) {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      images.set(token, image);
+    }
     const emoji = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji"';
     const stack = style.fontFamily.replace(/,\s*(serif|sans-serif|system-ui)$/, "," + emoji + ",$1");
     const font = style.fontStyle + " " + style.fontWeight + " " + f(size * scale) + "px " + stack;
@@ -222,7 +229,24 @@
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = "#000000";
       for (let i = 0; i < page.length; i++) {
-        ctx.fillText(visible(page[i].glyphs.join("")), inset * scale, (inset + size + i * leading) * scale, maxWidth * scale);
+        const glyphs = page[i].glyphs;
+        const baseline = (inset + size + i * leading) * scale;
+        if (!glyphs.some(glyph => images.has(glyph))) {
+          ctx.fillText(visible(glyphs.join("")), inset * scale, baseline, maxWidth * scale);
+          continue;
+        }
+        let x = inset * scale;
+        let run = "";
+        for (const token of glyphs) {
+          if (!images.has(token)) { run += token; continue; }
+          ctx.fillText(visible(run), x, baseline);
+          x += ctx.measureText(visible(run)).width;
+          run = "";
+          const advance = ctx.measureText(token).width;
+          ctx.drawImage(images.get(token), x, baseline - size * scale * .86, advance, size * scale);
+          x += advance;
+        }
+        if (run) ctx.fillText(visible(run), x, baseline);
       }
       const picture = await pageImage(pdf, canvas, ctx);
       const w = canvas.width / scale, h = canvas.height / scale;

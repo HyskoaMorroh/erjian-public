@@ -1,0 +1,1 @@
+Jigmo by Kamichi Koichi, CC0 1.0 Universal. Modified 2026-12-05. Replaced inner frame bars by a vertical aligned with the top stem in the source-defined ju/zhen family. Removed independent si in the gui family, preserving the top stroke. Non-target contours verified unchanged. Source-specific application is recorded separately. See jigmo.txt.

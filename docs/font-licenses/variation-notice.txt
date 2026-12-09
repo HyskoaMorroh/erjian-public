@@ -1,0 +1,4 @@
+Erjian Variation is a subset of IPAmjMincho 006.01, under IPA Font License Agreement v1.0 (ipa.txt).
+Modified 2026-12-05 by selecting U+51F6 and its U+E0102 variation sequence. Original outlines, advance widths and variation mapping retained.
+The unmodified Original Program is included at ../fonts/ipa.ttf. To replace this Derived Program, change the font source for EJ-strict-ipa and EJ-ipa in the CSS to fonts/ipa.ttf (truetype). The original program is available at https://moji.or.jp/mojikiban/font/.
+Editable build instructions are in ../../scripts/subset-variation.py. No intermediate editable source files were produced.

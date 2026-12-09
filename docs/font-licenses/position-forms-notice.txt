@@ -1,0 +1,7 @@
+(c) Copyright 1994-1999, Arphic Technology Co., Ltd.; (c) Copyright 2009-2025, Andrew West.
+Jigmo by Kamichi Koichi, CC0.
+
+Modified 2026-12-05. Source-specific whole forms assembled from Jigmo (CC0) retained components and previously reviewed open font mother forms. Includes BabelStone Han, BabelStone Han Extra, BabelStone Erjian derivatives under ARPHIC PUBLIC LICENSE. Twenty approved characters only. No warranty. Modified font freely available under the ARPHIC PUBLIC LICENSE.
+
+Approved input font SHA256 347449854813339019b1efdc827a1df7a77f406a63f62d67a34d220f7866c091
+Approved subset SHA256 f771732fdadf2c00ecb6b73c4c850be3f8f7757370f82ed56459472f61d98716

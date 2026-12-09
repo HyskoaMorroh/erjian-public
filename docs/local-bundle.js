@@ -5,6 +5,9 @@
   const fontRanges = "U+E000-F8FF,U+F0000-FFFFD,U+100000-10FFFD";
   const privateDrawing = /^[\uE000-\uF8FF\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}]$/u;
   const expectedBundle = "eb48748e2bf6a615f1e3a647326ec529b4d1eb61761cab704f36ac6a2bf2c15b";
+  const previousBundle = "2fe411099c1972a5fb94cdfd450b855afe548f1fb3f7e53c8460eaa812f90f78";
+  const currentBundle = "fb125c37806a75c68cfcf5221c48fc9b20603694dc3df96d0750223bcadeab6c";
+  const beforeRetention = Object.freeze({"豫":"\uE62B","鞭":"\uE62E","鞝":"\uE62F","鞠":"\uE630","靪":"\uE805"});
   const expectedEngine = "20261201.1";
 
   async function sha256(bytes) {
@@ -19,7 +22,10 @@
   async function load(bytes, publicData, fullText) {
     if (Object.prototype.toString.call(bytes) !== "[object ArrayBuffer]" ||
         bytes.byteLength > 8 * 1024 * 1024) throw new Error("自动载入的完整字库格式不正确，请从本机正式目录重新打开。");
-    if (await sha256(bytes) !== expectedBundle) {
+    const inputHash = await sha256(bytes);
+    const previous = inputHash === previousBundle;
+    const current = inputHash === currentBundle || previous;
+    if (!current && inputHash !== expectedBundle) {
       throw new Error("字库文件与本版网页不匹配，请从本机正式目录重新打开。");
     }
     const bundle = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes));
@@ -33,18 +39,22 @@
       const full = bundle.rows[index];
       const realDefault = row.default ? defaults.get(row.original) : null;
       const published = fullText.rows[index];
+      const heldBefore = previous && beforeRetention[row.original];
+      const expected = heldBefore ? [heldBefore,heldBefore] : current && row.default ? (ErjianDisplay.defaults[row.original] ?? published.default) : published.default;
       if (row.original !== full?.original || row.role !== full.role ||
           !Array.isArray(full.sources) || full.sources.length !== row.sources.length ||
-          (row.default ? !validPair(realDefault, fullText.defaults[row.original]?.[0]) ||
-            !validPair(full.default, published.default?.[0]) ||
+          (row.default ? !validPair(realDefault,expected?.[0]) ||
+            !validPair(full.default, expected?.[0]) ||
             realDefault.some((token, part) => token !== full.default[part]) ||
-            (row.default.state === "standard" && row.default.text !== realDefault[0]) : full.default !== null)) {
+            (current ? realDefault[1] !== expected[1] : row.default.state === "standard" && row.default.text !== realDefault[0]) : full.default !== null)) {
         throw new Error("完整字库的字表与网页不匹配。");
       }
       for (const [sourceIndex, source] of row.sources.entries()) {
         const item = full.sources[sourceIndex];
-        if (source.key !== item?.key || source.page !== item.page || !validPair(item.glyph, published.sources[sourceIndex]?.glyph[0]) ||
-            (source.state === "standard" && source.text !== item.glyph[0])) {
+        const publishedPair = published.sources[sourceIndex].glyph;
+        const expectedPair = heldBefore ? [heldBefore,heldBefore] : current ? (ErjianDisplay.sources[index + "/" + sourceIndex] ?? publishedPair) : publishedPair;
+        if (source.key !== item?.key || source.page !== item.page || !validPair(item.glyph, expectedPair[0]) ||
+            (current ? item.glyph[1] !== expectedPair[1] : source.state === "standard" && source.text !== item.glyph[0])) {
           throw new Error("完整字库的分源记录与网页不匹配。");
         }
       }

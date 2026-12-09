@@ -1,0 +1,4 @@
+(c) Copyright 1994-1999, Arphic Technology Co., Ltd.; (c) Copyright 2009-2022, Andrew West.; Jigmo by Kamichi Koichi, CC0.
+Modified 2026-12-05. Derived from BabelStone Erjian 2 (ARPHIC PUBLIC LICENSE) and Jigmo by Kamichi Koichi (CC0). Zhi inner stem joins the upper ten stem through the frame. Meng adds the internal horizontal. Ji removes Tian and joins Bei left stem with Gong left stem per the 1981 source. No warranty. The modified font is freely available under the ARPHIC PUBLIC LICENSE.
+BabelStone Erjian 2 SHA256 1ac772c953449d2876d01fcb1da24cbc52d491164bdea7309e4db1ff57b90ac7
+Jigmo SHA256 c8f295b9bd8f9f117a76b3a454aaaa1bb5b4babc18e254978c6deb88464e40cf

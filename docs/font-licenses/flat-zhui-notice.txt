@@ -1,0 +1,13 @@
+(c) Copyright 1994-1999, Arphic Technology Co., Ltd.; (c) Copyright 2009-2025, Andrew West.
+
+Modified 2026-12-05. Simplified zhui terminal upturn removed. Huo rain two horizontal marks replaced by dots from BabelStone Han. All other glyph contours retained from BabelStone Erjian 2. Freely available under the ARPHIC PUBLIC LICENSE. No warranty.
+
+Modified 2026-12-05 from BabelStone Han. U+8345 middle horizontal joined to both slant strokes. U+2868D right stem of left bi changed from rising terminal to bend-hook using BabelStone Han U+6BD4 lower outline. Same standard code points and character identities retained. Freely available under the ARPHIC PUBLIC LICENSE. No warranty.
+
+Source SHA256
+BabelStoneHan.ttf d8bb747b3fdccd84a60bd0aa56bb90937270d0bd15f1101cd8f2a5a3709dd0a3
+
+Modified 2026-12-05 from BabelStone Han. U+3E13 claw three upper endpoints joined to its upper stroke and right slant lower endpoint joined to sun top stroke, matching the 1981 source. The standard code point and character identity are retained. ARPHIC PUBLIC LICENSE. No warranty.
+
+Original source publications https://www.babelstone.co.uk/Fonts/Han.html and https://www.babelstone.co.uk/Fonts/Erjian.html
+License text is retained in project-apl.txt.

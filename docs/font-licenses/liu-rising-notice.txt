@@ -1,0 +1,2 @@
+Modified 2026-12-05. The separate top-right stroke narrows toward the lower-left endpoint. Its outline is taken from the unchanged BabelStone Han U+7544 in Erjian Liu Source Standard. The left and lower components and two other head strokes are retained. Arphic Public License.
+(c) 1994-1999 Arphic Technology Co., Ltd. (c) 2009-2025 Andrew West. The matching standard glyphs are an unchanged subset of BabelStone Han. See project-apl.txt for the full license.

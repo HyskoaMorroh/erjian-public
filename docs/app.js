@@ -5,6 +5,7 @@
   const fullText = ErjianPublicFullText;
   const display = ErjianDisplay;
   const qualifications = ErjianChatQualifications;
+  const reference = ErjianReferenceGlyphs;
   const $ = id => document.getElementById(id);
   const input = $("source");
   const result = $("result");
@@ -13,6 +14,17 @@
   const mode = $("mode");
   const bundleStatus = $("bundle-status");
   const indexedOriginals = new Set(data.rows.filter(row => row.default).map(row => row.original));
+  const firstTableGroups = ["不作简化偏旁的简化字", "可做简化偏旁用的简化字"];
+  const secondTableGroups = ["同音代替字", "形声字", "特征字", "轮廓字", "草书楷化字", "会意字", "符号字"];
+  const componentGroups = ["可作简化偏旁用的简化字", "不能单独成字的简化偏旁"];
+  const lookupGroups = new Map([
+    ...secondTableGroups
+      .map((group, index) => [group, "第二表 › " + (index + 1) + "．" + group]),
+    ...componentGroups
+      .map((group, index) => ["简化偏旁·" + group, "第二表 › 8．简化偏旁 › （" + (index + 1) + "）" + group]),
+  ]);
+  let category = "";
+
   let revision = 0;
   let article = null;
   let bundle = null;
@@ -45,8 +57,8 @@
     "U+" + char.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")
   ).join(" ");
   function resolvedPair(published, local, qualified) {
-    if (!local) return published;
     if (qualified) return [qualified.text, qualified.text];
+    if (published[1] || !local) return published;
     return [published[0], local[1]];
   }
 
@@ -55,15 +67,44 @@
       bundle?.defaults.get(original), qualifications.defaults[original]);
   }
 
-  function appendVersion(parent, pair, original, qualification) {
+  function referenceGlyph(token, key) {
+    const glyph = node("span", token, "reference-inline");
+    const image = node("img");
+    image.src = reference.images[key];
+    image.alt = "";
+    image.draggable = false;
+    glyph.append(image);
+    return glyph;
+  }
+
+  function encodingLabel(token) {
+    const info = globalThis.ErjianLookupEncoding?.[token];
+    if (!info) return null;
+    const label = node("small", null, "quiet glyph-encoding");
+    const scope = info.scope.join(" · ");
+    label.append(node("span", info.customId ? scope + " · 自造编号 " + info.customId : scope));
+    const bytesLine = node("span");
+    for (const [index, [encoding, bytes]] of info.bytes.entries()) {
+      if (index) bytesLine.append(" · ");
+      bytesLine.append(node("span", encoding + " " + bytes, "encoding-group"));
+    }
+    label.append(bytesLine);
+    return label;
+  }
+
+  function appendVersion(parent, pair, original, qualification, imageKey) {
     const [token, drawing] = pair;
     const title = token === original
       ? "保留原字"
       : ErjianArticleModes.hasPrivate(token) ? "项目简形" : "标准简形";
     parent.append(node("span", title));
-    if ((token !== original && drawing) || qualification) {
+    if (drawing || qualification) {
       const glyph = node("span", drawing, "glyph");
       if (qualification && drawing === token) glyph.classList.add("face-" + qualification.font);
+      parent.append(" ", glyph);
+    } else if (imageKey) {
+      const glyph = referenceGlyph(token, imageKey);
+      glyph.classList.add("glyph");
       parent.append(" ", glyph);
     }
     const copy = node("button", "复制字", "link-button");
@@ -76,14 +117,19 @@
     parent.append(" ", copy);
     parent.append(" ", node("code", codepoints(token)));
     if (qualification) parent.append(" ", node("span", "核准字面 · " + qualification.family, "quiet"));
-    if (!drawing) parent.append(" ", node("span", "字形见下方图版", "quiet"));
+    const encoding = encodingLabel(token);
+    if (encoding) parent.append(encoding);
   }
 
   function renderLookup() {
     const needle = query.value.trim();
+    if (needle && category) {
+      category = "";
+      selectCategory(null);
+    }
     const lookup = $("matches");
     lookup.replaceChildren();
-    if (!needle) {
+    if (!needle && !category) {
       $("found").textContent = "";
       return;
     }
@@ -97,36 +143,71 @@
       const defPair = row.default ? defaultPair(row.original) : null;
       const sourcePairs = base.sources.map((src,i) => {
         const key = index + "/" + i;
+        if (row.sources[i].adoptionPending) return null;
         return resolvedPair(display.sources[key] ?? src.glyph, current?.sources[i].glyph, qualifications.sources[key]);
       });
-      if (code !== codepoints(row.original) && !match(defPair) && !sourcePairs.some(match)) continue;
+      if (category ? row.group !== category
+        : code !== codepoints(row.original) && !match(defPair) && !sourcePairs.some(match)) continue;
       count++;
       const card = node("article", null, "record");
       const heading = node("h3");
       heading.append(node("span", row.original, "glyph"),
         node("span", row.role === "whole" ? "整字" : "偏旁"), node("code", codepoints(row.original)));
-      card.append(heading, node("p", row.group, "quiet"));
+      card.append(heading);
+      const originalEncoding = encodingLabel(row.original);
+      if (originalEncoding) card.append(originalEncoding);
+      card.append(node("p", lookupGroups.get(row.group) ?? row.group, "quiet classification"));
+      if (row.original === "解") {
+        card.append(node("p", "转换：右部从1981稿，左角从汇总表；原印保留完整的角。", "quiet"));
+      } else if ("鞭鞝鞠靪豫锨宣".includes(row.original)) {
+        const reason = row.original==="宣" ? "本条仅简整字，不能用作渲的偏旁。"
+          : row.original==="锨" ? "单字特例。保留钅，右欣换先，采用铣。"
+          : row.original==="豫" ? "豫读 yù，保留原字。"
+          : "两表未核得左革换又的有效用旁条目，保留原字。";
+        card.append(node("p", reason, "quiet"));
+      }
       if (row.default) {
         const def = node("p", "文章转换 · ");
-        appendVersion(def, defPair, row.original, qualifications.defaults[row.original]);
+        appendVersion(def, defPair, row.original, qualifications.defaults[row.original], reference.defaults[row.original]);
         card.append(def);
       }
       const list = node("ol");
       for (const [i, source] of row.sources.entries()) {
         const key = { A:"汇总表", B:"1981 修订稿", B1981:"1981 修订稿", USER:"项目规则", ANALOGY:"原位类推" }[source.key] || "项目收录";
         const label = key + (source.page ? " 第 " + source.page + " 页" : "");
-        const item = node("li", label + " · ");
-        appendVersion(item, sourcePairs[i], row.original, qualifications.sources[index + "/" + i]);
+        const item = node("li", label + (source.adoptionPending ? " · 原印 · " : " · 采用形 · "));
+        if (source.adoptionPending) {
+          item.append(node("span", source.adoptionPending, "quiet"));
+          const witness = node("img", null, "pending-original");
+          witness.src = source.originalImage;
+          witness.alt = row.original + "的汇总表原印";
+          item.append(witness);
+        } else {
+          appendVersion(item, sourcePairs[i], row.original, qualifications.sources[index + "/" + i], reference.sources[index + "/" + i]);
+        }
         list.append(item);
       }
       if (list.childElementCount) card.append(list);
+      if (row.analogy) {
+        card.append(node("p", (row.analogy.sourceNote ?? ((row.analogy.sourceLabel ?? "汇总表") + " · " + row.analogy.mother + "旁。")) + row.analogy.rule, "quiet"));
+        lookup.append(card);
+        continue;
+      }
       const image = node("img", null, "reference-card");
-      image.alt = row.original + (row.role === "whole" ? "整字" : "偏旁") + "的字形、构形说明和分源对照";
+      image.alt = row.original + (row.role === "whole" ? "整字" : "偏旁") + "的构形说明、分源原印与采用形对照";
       image.src = "reference/" + String(index).padStart(3,"0") + ".png";
-      card.append(image);
+      if (row.sources.some(source => source.adoptionPending)) {
+        const history = node("details");
+        history.append(node("summary", "历史构形图"), image);
+        card.append(history);
+      } else {
+        card.append(image);
+      }
       lookup.append(card);
     }
-    $("found").textContent = count ? "找到 " + count + " 条" : "字表中没有匹配项";
+    $("found").textContent = count ? "找到 " + count + " 条" : needle==="渲" || code==="U+6E32"
+      ? "渲保留原字。汇总表第 6 页旧条在红框内。第 3 页的宣只简整字，不能推作渲的偏旁。"
+      : "字表中没有匹配项";
   }
 
   function showHeld(held, previewOnly = false) {
@@ -168,6 +249,7 @@
     }
 
     const held = new Map();
+    const artwork = new Map();
     const getPair = token => Object.hasOwn(fullText.defaults,token) ? defaultPair(token) : undefined;
     function hold(token) { held.set(token, (held.get(token) || 0) + 1); }
     const converted = ErjianArticleModes.convert(source, token => {
@@ -182,6 +264,10 @@
       }
       if (!complete) return null;
       if (complete[1]) return complete;
+      if (reference.defaults[token]) {
+        artwork.set(complete[0], reference.defaults[token]);
+        return [complete[0], complete[0]];
+      }
       hold(token);
       return [complete[0], token];
     }, selected);
@@ -189,9 +275,21 @@
     const pdfText = previewOnly
       ? ErjianArticleModes.convert(source, token => held.has(token) ? null : getPair(token), "full").result
       : converted.result;
-    article = {...converted, mode:selected, previewOnly, pdfText};
+    article = {...converted, mode:selected, previewOnly, pdfText, artwork};
     $("result-label").textContent = modeLabel(selected) + "结果" + (previewOnly ? "（字形预览）" : "");
-    result.textContent = converted.preview;
+    if (artwork.size) {
+      const fragments = [];
+      let run = "";
+      for (const token of converted.preview) {
+        const key = artwork.get(token);
+        if (key) {
+          if (run) fragments.push(run);
+          run = "";
+          fragments.push(referenceGlyph(token, key));
+        } else run += token;
+      }
+      result.replaceChildren(...fragments, run);
+    } else result.textContent = converted.preview;
     showHeld(held, previewOnly);
     status.textContent = "已转换 " + converted.converted + " 处。" +
       (previewOnly ? " 尚未随网页发布的字形在预览中保留原字，复制和 TXT 仍包含完整码位。" : "") +
@@ -291,7 +389,42 @@
       query.focus({preventScroll:true});
     });
   }
-  query.addEventListener("input", renderLookup);
+  function addCategory(list, label, group) {
+    const item = node("li");
+    const button = node("button", label);
+    button.type = "button";
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => {
+      category = group;
+      query.value = "";
+      selectCategory(button);
+      renderLookup();
+    });
+    item.append(button);
+    list.append(item);
+  }
+
+  function selectCategory(selected) {
+    for (const button of $("lookup-catalog").querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", button === selected ? "true" : "false");
+    }
+  }
+
+  const firstTable = $("lookup-first-table");
+  const secondTable = $("lookup-second-table");
+  firstTableGroups.forEach((group, i) => addCategory(firstTable, "（" + (i + 1) + "）" + group, "第一表·" + group));
+  secondTableGroups.forEach((group, i) => addCategory(secondTable, (i + 1) + "、" + group, group));
+  const componentItem = node("li");
+  const componentList = node("ul");
+  componentGroups.forEach((group, i) => addCategory(componentList, "（" + (i + 1) + "）" + group, "简化偏旁·" + group));
+  componentItem.append(node("strong", "8、简化偏旁"), componentList);
+  secondTable.append(componentItem);
+
+  query.addEventListener("input", () => {
+    category = "";
+    selectCategory(null);
+    renderLookup();
+  });
   $("lookup-form").addEventListener("submit", event => {
     event.preventDefault();
     renderLookup();
@@ -378,6 +511,7 @@
     try {
       const download = await ErjianArticlePdf.download({
         text:snapshot.pdfText, display:snapshot.preview, element:result,
+        artwork:new Map(Array.from(snapshot.artwork, ([token,key])=>[token,reference.images[key]])),
         filename:basename + "（" + (snapshot.previewOnly ? "字形预览" : modeLabel(snapshot.mode)) + "）.pdf",
         onProgress(page, total) {
           if (current === revision) status.textContent = "正在排版 " + page + " / " + total + " 页";

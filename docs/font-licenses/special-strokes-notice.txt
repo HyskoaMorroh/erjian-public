@@ -1,0 +1,5 @@
+(c) Copyright 1994-1999, Arphic Technology Co., Ltd.; (c) Copyright 2009-2022, Andrew West.
+
+Modified 2026-12-05. Rain inner bars are replaced by two dots for 霸霜霞霓. 霓 lower 臼 is converted to 日 with correctly wound counters while its lower legs are retained. 德 top stroke becomes a shallow left-falling stroke; the original heart middle dot is translated to join its lower edge. 嚼 terminal hook is flattened while retained contours are unchanged.
+
+The derivative is freely available under the Arphic Public License. Original BabelStone Erjian 2 and BabelStone Han source hashes and retained point ranges are recorded in the supplied candidate manifest.

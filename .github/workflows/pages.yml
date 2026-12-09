@@ -23,7 +23,7 @@ jobs:
       - name: Install test dependencies
         run: npm ci
       - name: Check publishable files
-        run: npm run check
+        run: npm run check -- --require-complete
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run browser regression
@@ -55,3 +55,11 @@ jobs:
         env:
           PAGES_URL: ${{ steps.deployment.outputs.page_url }}
         run: node scripts/check-live.mjs
+      - name: Install browser test dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify rendering on the deployed site
+        env:
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+        run: npm run test:browser

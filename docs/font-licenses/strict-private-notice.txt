@@ -1,3 +1,5 @@
 (c) Copyright 1994-1999, Arphic Technology Co., Ltd.; (c) Copyright 2009-2025, Andrew West.
+(c) Copyright 1994-1999, Arphic Technology Co., Ltd.; (c) Copyright 2009-2025, Andrew West.
+Modified 2026-11-22: source-verified proof fragment; all original copyright notices retained.
 
-2026-12-05. Selected glyphs from BabelStone Han and BabelStone Han Extra were remapped to eight project private-use code points. The public source contour points were scaled and translated. Coordinates and metrics were verified against the designated local forms. Distributed under the Arphic Public License. See han.txt.
+2026-12-05. Selected open BabelStone forms, including a verified APL glyph from the project's open reconstruction, were remapped to nine private-use code points. Public source contour points were scaled and translated where needed. Coordinates and metrics were verified against the designated local forms. Distributed under the Arphic Public License. See han.txt.

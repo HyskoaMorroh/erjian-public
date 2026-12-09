@@ -1,0 +1,1 @@
+Modified 2026-12-06. The right component of U+E170 was moved left by 46 font units, retaining every curve and the complete left component. (c) 1994-1999 Arphic Technology Co., Ltd.; (c) 2009-2025 Andrew West. See position-forms-notice.txt and project-apl.txt. The derivative is freely available under the Arphic Public License.

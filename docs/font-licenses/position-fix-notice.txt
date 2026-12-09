@@ -1,0 +1,3 @@
+(c) Copyright 1994-1999, Arphic Technology Co., Ltd.; (c) Copyright 2009-2025, Andrew West. Jigmo contours by Koichi Kamichi, CC0 1.0 Universal.
+
+Modified 2026-12-05. Erjian Position Fix Forms combines retained contours from Jigmo with BabelStone Han components for the project private characters for 鳜, 鞠, 斓, 藐. Fish bottom and 匊 boundary contours are split at recorded points. Other retained contours are unchanged. Replacements use 夬, 又, 兰 and 犭. The derivative font is freely available under the Arphic Public License. Jigmo source contours are CC0 1.0 Universal.

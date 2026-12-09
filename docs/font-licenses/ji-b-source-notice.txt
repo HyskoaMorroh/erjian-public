@@ -1,0 +1,7 @@
+The separate E67F glyph for 籍 follows issue 28 on printed page 3 of the
+1981 draft. Its six bamboo strokes were drawn independently from the printed
+cell, and three independently drawn lower outline paths were carried forward.
+The generator imported no contour from a system font.
+
+The development preview is frozen pending project-wide review and the owner's
+public release decision.

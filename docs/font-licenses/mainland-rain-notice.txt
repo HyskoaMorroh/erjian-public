@@ -1,0 +1,1 @@
+Modified 2026-12-05. Adapted from BabelStone Han, (c) 1994-1999 Arphic Technology Co., Ltd., (c) 2009-2025 Andrew West, under the Arphic Public License, with Jigmo dots by Koichi Kamichi, CC0 1.0. Retained contours outside the documented simplification sites are unchanged. Included forms 雯零霄霎霹. See supplied source notices and modification manifest.

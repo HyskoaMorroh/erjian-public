@@ -1,0 +1,1 @@
+Modified 2026-12-06. Unmodified glyph outlines subset from BabelStone Han. Copyright 1994-1999 Arphic Technology Co., Ltd.; 2009-2025 Andrew West. Freely available under the Arphic Public License; see project-apl.txt.

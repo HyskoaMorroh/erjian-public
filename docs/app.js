@@ -184,6 +184,12 @@
           item.append(witness);
         } else {
           appendVersion(item, sourcePairs[i], row.original, qualifications.sources[index + "/" + i], reference.sources[index + "/" + i]);
+          if (source.originalImage) {
+            const witness = node("img", null, "pending-original");
+            witness.src = source.originalImage;
+            witness.alt = row.original + "的汇总表原印";
+            item.append(node("span", "原印", "quiet"), witness);
+          }
         }
         list.append(item);
       }
@@ -196,7 +202,7 @@
       const image = node("img", null, "reference-card");
       image.alt = row.original + (row.role === "whole" ? "整字" : "偏旁") + "的构形说明、分源原印与采用形对照";
       image.src = "reference/" + String(index).padStart(3,"0") + ".png";
-      if (row.sources.some(source => source.adoptionPending)) {
+      if (row.sources.some(source => source.adoptionPending || source.originalImage)) {
         const history = node("details");
         history.append(node("summary", "历史构形图"), image);
         card.append(history);

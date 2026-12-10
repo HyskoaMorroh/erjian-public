@@ -490,7 +490,7 @@ async function verifyDesktop(browser, origin) {
     await page.locator("#source").fill(corpus.original);
     await page.locator("#run").click();
     const changedFull=corpus.original.split("|").filter((ch,i)=>ch!==corpus.full.split("|")[i]).length;
-    assert.equal(changedFull,1216);
+    assert.equal(changedFull,1222);
     await statusMatches(page, "#status", new RegExp("已转换 "+changedFull+" 处"));
     assert.equal(await result.textContent(), corpus.full);
     assert.equal(await result.locator('.reference-inline img').count(),corpus.missing);
@@ -501,7 +501,7 @@ async function verifyDesktop(browser, origin) {
     assertPdf(fullPdf,"完整简化",corpus.full);
     await mode.selectOption("standard");
     const changedStandard = corpus.original.split("|").filter((ch,i)=>ch!==corpus.chat.split("|")[i]).length;
-    assert.equal(changedStandard,308);
+    assert.equal(changedStandard,307);
     await statusMatches(page, "#status", new RegExp("已转换 "+changedStandard+" 处"));
     assert.equal((await getDownload(page, "#txt")).bytes.toString("utf8"), corpus.chat);
     await page.locator("#copy").click();

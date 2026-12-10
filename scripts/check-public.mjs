@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const docs = path.join(root, 'docs');
 const files = [
+  'docs/fonts/erjian-yu-original-slot.ttf','docs/fonts/erjian-yu-original.ttf',
   'docs/fonts/erjian-qian-u4880.ttf','docs/fonts/erjian-qian-original.ttf',
   'docs/fonts/erjian-yuan-original-slot.ttf','docs/fonts/erjian-yuan-original.ttf',
   'docs/fonts/erjian-shu-original-slot.ttf','docs/fonts/erjian-shu-original.ttf','docs/fonts/erjian-yuan-b-joining.ttf',

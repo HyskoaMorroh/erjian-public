@@ -1,0 +1,5 @@
+改作名：Erjian Jian Yi Meng Source Characters 与 Erjian Jian Yi Meng Original Slots。
+原字体：IPAmjMincho 006.01，采用 IPA Font License Agreement 1.0。完整许可见 ipa.txt，原始字体见 ../fonts/ipa.ttf。
+保留分件取 IPA 宋体。右侧新分件按1981稿第7页第5、9条和第8页第13条，从仓库已按来源记录的核准字面改绘。相关字形许可见本目录。
+原字体可替换方式：在 fonts.css 中把 erjian-jian-yi-meng-source-characters.ttf 的字体地址改为 fonts/ipa.ttf。可在仅标准模式保留这五个原字。原字体无本项目的私用码形。
+可编辑轮廓及字宽保存在 jian-yi-meng-ipa-outlines.json。在项目根目录执行 python scripts/rebuild-jian-yi-meng-ipa-outlines.py 字体文件名 输出.ttf 可由已附字体的非轮廓表与可编辑数据还原。

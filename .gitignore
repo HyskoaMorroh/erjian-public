@@ -291,3 +291,8 @@
 !/docs/fonts/erjian-huo-rain-zhui-original.ttf
 !/docs/fonts/erjian-zun-six-original-slots.ttf
 !/docs/fonts/erjian-zun-six-source-characters.ttf
+!/docs/fonts/erjian-jian-yi-meng-original-slots.ttf
+!/docs/fonts/erjian-jian-yi-meng-source-characters.ttf
+!/docs/font-licenses/jian-yi-meng-ipa-notice.txt
+!/docs/font-licenses/jian-yi-meng-ipa-outlines.json
+!/scripts/rebuild-jian-yi-meng-ipa-outlines.py

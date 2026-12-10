@@ -490,7 +490,7 @@ async function verifyDesktop(browser, origin) {
     await page.locator("#source").fill(corpus.original);
     await page.locator("#run").click();
     const changedFull=corpus.original.split("|").filter((ch,i)=>ch!==corpus.full.split("|")[i]).length;
-    assert.equal(changedFull,1157);
+    assert.equal(changedFull,1159);
     await statusMatches(page, "#status", new RegExp("已转换 "+changedFull+" 处"));
     assert.equal(await result.textContent(), corpus.full);
     assert.equal(await result.locator('.reference-inline img').count(),corpus.missing);

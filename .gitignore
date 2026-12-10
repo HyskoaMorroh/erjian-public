@@ -276,3 +276,8 @@
 !/docs/font-licenses/bi-ipa-notice.txt
 !/docs/font-licenses/bi-ipa-outlines.json
 !/scripts/rebuild-bi-ipa-outlines.py
+!/docs/fonts/erjian-han-liu-original-slot.ttf
+!/docs/fonts/erjian-han-liu-original.ttf
+!/docs/font-licenses/han-liu-ipa-notice.txt
+!/docs/font-licenses/han-liu-ipa-outlines.json
+!/scripts/rebuild-han-liu-ipa-outlines.py

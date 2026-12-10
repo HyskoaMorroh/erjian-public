@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const docs = path.join(root, 'docs');
 const files = [
+  'docs/fonts/erjian-han-liu-original-slot.ttf','docs/fonts/erjian-han-liu-original.ttf',
   'docs/fonts/erjian-bi-two-original-slot.ttf','docs/fonts/erjian-bi-two-original.ttf',
   'docs/fonts/erjian-meng-boat-original-slot.ttf','docs/fonts/erjian-meng-boat-original.ttf',
   'docs/fonts/erjian-meng-paw-original-slot.ttf','docs/fonts/erjian-meng-paw-original.ttf',
@@ -92,6 +93,7 @@ const files = [
   'docs/frame-ghost.css','docs/fonts/frame-ghost.ttf','docs/font-licenses/frame-ghost-notice.txt',
   'docs/fonts/you-ivs.woff','docs/font-licenses/variation-notice.txt','scripts/subset-variation.py',
   'docs/font-licenses/bi-ipa-notice.txt','docs/font-licenses/bi-ipa-outlines.json','scripts/rebuild-bi-ipa-outlines.py',
+  'docs/font-licenses/han-liu-ipa-notice.txt','docs/font-licenses/han-liu-ipa-outlines.json','scripts/rebuild-han-liu-ipa-outlines.py',
   'docs/fonts/strict-jigmo-main.ttf','docs/fonts/strict-jigmo2.ttf',
   'docs/flat-zhui.css','docs/fonts/flat-zhui.ttf','docs/fonts/source-standard-song.ttf','docs/font-licenses/flat-zhui-notice.txt',
   'docs/fonts/source-project-yao.ttf','docs/source-project-yao.css',

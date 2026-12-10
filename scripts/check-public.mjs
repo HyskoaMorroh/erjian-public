@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const docs = path.join(root, 'docs');
 const files = [
+  'docs/fonts/erjian-zan-original-slots.ttf','docs/fonts/erjian-zan-source-characters.ttf',
   'docs/fonts/erjian-zhen-shu-gan-hai-piao-slots.ttf','docs/fonts/erjian-zhen-shu-gan-hai-piao-source.ttf',
   'docs/fonts/erjian-jian-shu-lan-cha-fu-slots.ttf','docs/fonts/erjian-jian-shu-lan-cha-fu-source.ttf',
   'docs/fonts/erjian-yi-insect-source-slot.ttf','docs/fonts/erjian-yi-insect-source-character.ttf',
@@ -112,6 +113,8 @@ const files = [
   'docs/font-licenses/jian-yi-meng-ipa-notice.txt','docs/font-licenses/jian-yi-meng-ipa-outlines.json','scripts/rebuild-jian-yi-meng-ipa-outlines.py',
   'docs/fonts/erjian-original-table-a-forms.ttf','docs/font-licenses/source-a-glyph-notice.txt',
   'docs/fonts/erjian-yi-ancestor-original-corrections.ttf',
+  'docs/fonts/erjian-1981-zan-source-form.ttf',
+  'docs/fonts/erjian-huo-ni-a12-verified.ttf',
   'docs/font-licenses/han-liu-ipa-notice.txt','docs/font-licenses/han-liu-ipa-outlines.json','scripts/rebuild-han-liu-ipa-outlines.py',
   'docs/fonts/strict-jigmo-main.ttf','docs/fonts/strict-jigmo2.ttf',
   'docs/flat-zhui.css','docs/fonts/flat-zhui.ttf','docs/fonts/source-standard-song.ttf','docs/font-licenses/flat-zhui-notice.txt',

@@ -4,37 +4,39 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
   <meta name="description" content="查阅第二次汉字简化方案的原印字形，转换文章并导出高清 PDF。">
   <meta name="theme-color" content="#173738">
   <title>二简汉字 · 文章转换与字形查询</title>
-  <link rel="stylesheet" href="fonts.css?v=e5a50b1b3e51">
-  <link rel="stylesheet" href="strict-fonts.css?v=597cb571854a">
-  <link rel="stylesheet" href="article-fonts.css?v=60750f6f8cb8">
-  <link rel="stylesheet" href="rain-dish.css?v=99a12c99430d">
-  <link rel="stylesheet" href="reading-extra.css?v=2646a6189bb8">
-  <link rel="stylesheet" href="scoped-song.css?v=d8ea2d320f4f">
-  <link rel="stylesheet" href="frame-ghost.css?v=cd94ad4723b1">
-  <link rel="stylesheet" href="flat-zhui.css?v=48bbee7c71bd">
-  <link rel="stylesheet" href="zhi-meng-ji.css?v=35e0b9d40555">
-  <link rel="stylesheet" href="position-forms.css?v=afd8f6cb71ee">
-  <link rel="stylesheet" href="position-fix.css?v=f3a21b33145b">
+  <link rel="stylesheet" href="fonts.css?v=b2a4dc91b960">
+  <link rel="stylesheet" href="strict-fonts.css?v=30a2bf26f594">
+  <link rel="stylesheet" href="article-fonts.css?v=4b87c375b910">
+  <link rel="stylesheet" href="rain-dish.css?v=0c3dbcb4294b">
+  <link rel="stylesheet" href="reading-extra.css?v=9c96c564af3f">
+  <link rel="stylesheet" href="scoped-song.css?v=298273b4eca1">
+  <link rel="stylesheet" href="frame-ghost.css?v=fe215778ef71">
+  <link rel="stylesheet" href="flat-zhui.css?v=3482eeb0b09d">
+  <link rel="stylesheet" href="zhi-meng-ji.css?v=c293136e4681">
+  <link rel="stylesheet" href="position-forms.css?v=12d41e580bbd">
+  <link rel="stylesheet" href="position-fix.css?v=7d92007176b4">
   <link rel="stylesheet" href="source-project-yao.css?v=1c60ec46c419">
-  <link rel="stylesheet" href="additional-forms.css?v=b493e468720b">
-  <link rel="stylesheet" href="strict-private.css?v=12e7d54782a0">
+  <link rel="stylesheet" href="additional-forms.css?v=89ea1c7e2a3b">
+  <link rel="stylesheet" href="strict-private.css?v=6d5083d5d117">
   <link rel="stylesheet" href="four-components.css?v=53ff86a7a182">
   <link rel="stylesheet" href="honoka-replayed.css?v=64d16faa0901">
-  <link rel="stylesheet" href="site.css?v=b3a03dcb7db0">
-  <script src="data.js?v=4e475057ff14" defer></script>
-  <script src="chat-data.js?v=e65dbb5624a4" defer></script>
-  <script src="lookup-encoding.js?v=8b6412db67ca" defer></script>
-  <script src="full-data.js?v=8c5a5294d97d" defer></script>
-  <script src="display-data.js?v=64aad32db3e8" defer></script>
-  <script src="reference-glyphs.js?v=cc94abfd9843" defer></script>
-  <script src="local-bundle.js?v=46647d3dd07e" defer></script>
-  <script src="article-modes.js?v=cd9e3269e266" defer></script>
-  <script src="document-text.js?v=008331b5513a" defer></script>
-  <script src="article-pdf.js?v=1ba6585f3355" defer></script>
-  <script src="app.js?v=22f6586cf61e" defer></script>
+  <link rel="stylesheet" href="site.css?v=4a72033d1a5d">
+  <script src="startup.js?v=5372556bc6d5" defer></script>
+  <script src="data.js?v=ec75a97b58b2" defer data-load-symbols="ErjianPublicData"></script>
+  <script src="chat-data.js?v=44677c9379e9" defer data-load-symbols="ErjianChatMapping ErjianChatQualifications"></script>
+  <script src="lookup-encoding.js?v=759a6be4a471" defer data-load-symbols="ErjianLookupEncoding"></script>
+  <script src="full-data.js?v=455114d39c7f" defer data-load-symbols="ErjianPublicFullText"></script>
+  <script src="display-data.js?v=fdffc83395f5" defer data-load-symbols="ErjianDisplay"></script>
+  <script src="reference-glyphs.js?v=cc94abfd9843" defer data-load-symbols="ErjianReferenceGlyphs"></script>
+  <script src="local-bundle.js?v=4f8c9f19fb43" defer data-load-symbols="ErjianLocalBundle"></script>
+  <script src="article-modes.js?v=cd9e3269e266" defer data-load-symbols="ErjianArticleModes"></script>
+  <script src="document-text.js?v=008331b5513a" defer data-load-symbols="ErjianDocumentText"></script>
+  <script src="article-pdf.js?v=1ba6585f3355" defer data-load-symbols="ErjianArticlePdf"></script>
+  <script src="app.js?v=df13a4eef793" defer data-load-symbols="ErjianStartApp"></script>
 </head>
 <body>
   <a class="skip-link" href="#source">跳到文章转换</a>
@@ -79,14 +81,14 @@
         <div class="editor source-editor">
           <div class="field">
             <h3><label for="source">原文</label></h3>
-            <button type="button" id="example" class="link-button">试用示例</button>
+            <button type="button" id="example" class="link-button" data-after-load disabled>试用示例</button>
           </div>
           <textarea id="source" spellcheck="false" placeholder="粘贴或输入文章"></textarea>
           <div class="actions input-actions">
-            <button type="button" id="run">转换文章</button>
+            <button type="button" id="run" data-after-load disabled>转换文章</button>
             <label for="text-file" class="file-label">
               <span>读取 TXT</span>
-              <input type="file" id="text-file" accept=".txt,text/plain">
+              <input type="file" id="text-file" accept=".txt,text/plain" data-after-load disabled>
             </label>
           </div>
         </div>
@@ -102,7 +104,8 @@
           </div>
         </div>
       </div>
-      <p id="status" role="status"></p>
+      <p id="status" role="status">正在加载字库，可以先输入。</p>
+      <button type="button" class="secondary" data-retry-load hidden>重试加载</button>
       <details id="held" hidden>
         <summary id="held-count">保留原字</summary>
         <p class="quiet">点击原字可查看字形与出处。</p>
@@ -113,6 +116,7 @@
         <button id="clear-bundle" type="button" class="secondary" hidden>移除本机字库</button>
         <details class="display-help">
           <summary>显示说明</summary>
+          <p>可以在字库加载时先输入。显示加载失败时，点击「重试加载」可保留当前输入。</p>
           <p>聊天模式只转换逐源核准的标准字。发送后，罕见字和异体序列的字形由收件设备的字体决定。</p>
         </details>
       </div>
@@ -122,7 +126,7 @@
       <div class="section-head">
         <div>
           <h2 id="lookup-title">单字查询</h2>
-          <p class="quiet lookup-description">按原字、简形或 U+ 码位查阅整字、偏旁和出处。</p>
+          <p class="quiet lookup-description">按原字、简形或 U+ 码位查阅整字、偏旁和出处。8,230 个并集原字均可查收录范围和编码。</p>
           <p class="quiet lookup-description">原字和各处采用形分别列出字集、编码字节和适用的自造编号。汇总表共 11 类，第一表 2 类，第二表第 1 至 7 项各 1 类，第 8 项「简化偏旁」分 2 类。</p>
           <details id="lookup-catalog">
             <summary>按汇总表目录查询</summary>
@@ -137,7 +141,7 @@
         <form id="lookup-form" class="lookup-form" role="search">
           <label class="sr-only" for="query">查询字形</label>
           <input type="search" id="query" maxlength="35" placeholder="输入原字、简形或码位" autocomplete="off">
-          <button type="submit">查字</button>
+          <button type="submit" data-after-load disabled>查字</button>
         </form>
         <div class="lookup-examples" aria-label="查询示例">
           <a href="#lookup" data-query="高">高</a>
@@ -145,10 +149,11 @@
           <a href="#lookup" data-query="展">展</a>
         </div>
       </div>
-      <p id="found" class="quiet" role="status"></p>
+      <p id="found" class="quiet" role="status">正在加载字库，可以先输入。</p>
+      <button type="button" class="secondary" data-retry-load hidden>重试加载</button>
       <div id="matches" class="matches"></div>
     </section>
   </main>
-  <footer><span>第二次汉字简化方案 · 历史资料</span><a href="credits.html">来源和字体许可 ↗</a></footer>
+  <footer><span>第二次汉字简化方案 · 历史资料</span><a href="credits.html#analogy-collisions">类推同形清单</a><a href="credits.html">来源和字体许可 ↗</a></footer>
 </body>
 </html>

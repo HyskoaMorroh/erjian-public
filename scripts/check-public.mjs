@@ -115,6 +115,8 @@ const files = [
   'docs/fonts/erjian-yi-ancestor-original-corrections.ttf',
   'docs/fonts/erjian-1981-zan-source-form.ttf',
   'docs/fonts/erjian-huo-ni-a12-verified.ttf',
+  'docs/fonts/erjian-zun-a5-reviewed.ttf',
+  'docs/fonts/b1981-a9-reviewed.ttf','docs/fonts/erjian-a9-frame.ttf','docs/font-licenses/b1981-a9-notice.txt','docs/font-licenses/b1981-a9-outlines.json','scripts/rebuild-b1981-a9.py',
   'docs/font-licenses/han-liu-ipa-notice.txt','docs/font-licenses/han-liu-ipa-outlines.json','scripts/rebuild-han-liu-ipa-outlines.py',
   'docs/fonts/strict-jigmo-main.ttf','docs/fonts/strict-jigmo2.ttf',
   'docs/flat-zhui.css','docs/fonts/flat-zhui.ttf','docs/fonts/source-standard-song.ttf','docs/font-licenses/flat-zhui-notice.txt',
@@ -133,8 +135,8 @@ const files = [
   'docs/font-licenses/plangothic.txt','docs/font-licenses/strict-private-notice.txt',
   ...Array.from({length:813},(_,i)=>'docs/reference/'+String(i).padStart(3,'0')+'.png'),
   'docs/reference/1021.png',
-  'docs/.nojekyll', 'docs/index.html', 'docs/credits.html', 'docs/fonts.css', 'docs/site.css',
-  'docs/data.js', 'docs/chat-data.js', 'docs/lookup-encoding.js', 'docs/full-data.js', 'docs/local-bundle.js', 'docs/app.js', 'docs/article-modes.js', 'docs/article-pdf.js', 'docs/document-text.js',
+  'docs/.nojekyll', 'docs/favicon.png', 'docs/index.html', 'docs/credits.html', 'docs/fonts.css', 'docs/site.css',
+  'docs/data.js', 'docs/chat-data.js', 'docs/lookup-encoding.js', 'docs/full-data.js', 'docs/local-bundle.js', 'docs/startup.js', 'docs/app.js', 'docs/article-modes.js', 'docs/article-pdf.js', 'docs/document-text.js',
   'docs/fonts/project-reviewed.ttf', 'docs/fonts/kui-reviewed.ttf', 'docs/fonts/han-reviewed.ttf', 'docs/fonts/han-extra-reviewed.ttf', 'docs/fonts/ipa.ttf', 'docs/fonts/jigmo.ttf',
   'docs/font-licenses/project-apl.txt', 'docs/font-licenses/project-notice.txt', 'docs/font-licenses/han.txt', 'docs/font-licenses/han-extra.txt', 'docs/font-licenses/ipa.txt', 'docs/font-licenses/jigmo.txt'
 ].sort();
@@ -216,6 +218,10 @@ for (const {key,source} of pendingSources) {
 }
 vm.runInContext(fs.readFileSync(path.join(docs,'lookup-encoding.js'),'utf8'),context);
 const encoding = context.ErjianLookupEncoding;
+const unionEntries = Object.values(encoding).filter(entry => entry.inUnion);
+assert.equal(unionEntries.length,8230,'并集原字查询覆盖');
+assert.equal(unionEntries.filter(entry=>entry.scope.some(label=>label.startsWith('《通用规范汉字表》'))).length,8105);
+assert.equal(unionEntries.filter(entry=>entry.scope.some(label=>label.startsWith('GB/T 2312-1980 区位码'))).length,6763);
 const annotatedTokens = new Set(data.rows.map(row => row.original));
 for (const [ch, pair] of Object.entries(full.defaults)) annotatedTokens.add((display.defaults[ch] ?? pair)[0]);
 for (const [i, row] of full.rows.entries()) {
@@ -245,10 +251,20 @@ assert.equal(chat['答'],'荅');
 assert.equal(qualified.defaults['答'].font,'source-standard-song');
 assert.equal(chat['副'],'付');
 assert.equal(display.defaults['展'][1],'\uE08B');
-assert(!Object.hasOwn(chat,'姨'));
-for (const ch of '健键源愿姨稻蹈滔搯魏') {
-  assert(!Object.hasOwn(chat,ch));
-  assert(hasPrivate.test(display.defaults[ch][0]));
+for (const [original, token] of Object.entries({蹈:'𰸁',稻:'𰨛',源:'沅',健:'伣',键:'𰽢',姨:'𫰆',愿:'𫹵'})) {
+  assert.equal(chat[original], token);
+  const index = data.rows.findIndex(row => row.original === original && row.role === 'whole');
+  assert.equal(qualified.sources[index+'/0'].text, token);
+  assert.equal(qualified.defaults[original].font, qualified.sources[index+'/0'].font);
+}
+for (const [original, scalar] of Object.entries({魏:0xe149,滔:0xe967,搯:0xe968})) {
+  assert(!Object.hasOwn(chat,original));
+  assert.equal(display.defaults[original][0], String.fromCodePoint(scalar));
+}
+for (const [original, scalar] of Object.entries({滔:0xe201,搯:0xe32c})) {
+  const index = data.rows.findIndex(row => row.original === original && row.role === 'whole');
+  assert(index >= 0 && data.rows[index].sources[0].key === 'A');
+  assert.equal(display.sources[index+'/0'][0], String.fromCodePoint(scalar));
 }
 assert(!Object.hasOwn(chat,'展'));
 assert(!hasPrivate.test(JSON.stringify(chat)));

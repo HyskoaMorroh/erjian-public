@@ -24,7 +24,7 @@
         bytes.byteLength > 8 * 1024 * 1024) throw new Error("自动载入的完整字库格式不正确，请从本机正式目录重新打开。");
     const inputHash = await sha256(bytes);
     const previous = inputHash === previousBundle;
-    const current = inputHash === currentBundle || previous;
+    const current = inputHash === currentBundle || previous || inputHash === "f0ad2673ccba82da2600b38ac7e7410f26275d75a160b6ffcaf20bcfec18de98" || inputHash === "99602f547eb1dd17baff5313b74b4a5544e2b5d2b1737f8949f23ac620b4249e";
     if (!current && inputHash !== expectedBundle) {
       throw new Error("字库文件与本版网页不匹配，请从本机正式目录重新打开。");
     }

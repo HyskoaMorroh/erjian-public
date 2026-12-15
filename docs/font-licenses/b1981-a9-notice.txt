@@ -1,0 +1,9 @@
+Erjian Source Forms and Erjian A9 Frame, modified 2026-12-12.
+
+b1981-a9-reviewed.ttf contains three Arphic Public License glyphs. Copyright (c) 1994-1999 Arphic Technology Co., Ltd. and (c) 2009-2025 Andrew West. See project-apl.txt and the existing special-strokes-notice.txt. The central heart dot in the B-source 感 and in 鳡 moves into contact with the upper stem. The left part of the upper stroke of 德 is thickened. No ordinary CJK code point is remapped.
+
+erjian-a9-frame.ttf is a separately licensed derivative of IPAmjMincho 006.01 under IPA Font License Agreement v1.0 (ipa.txt). The original MJ057037 glyph for U+51F6 U+E0102 was scaled into the project coordinate system and used as the basis of U+E0FC. The two outside uprights start lower. At the bottom, the left upright meets the bottom edge and the right extends slightly below. The intersecting strokes inside the frame are preserved.
+
+The original IPA font ships unmodified in ../fonts/ipa.ttf. To use it instead of this derivative, replace the CSS rule for erjian-a9-frame.ttf with a source pointing at fonts/ipa.ttf, and replace the project character U+E0FC in your text with U+51F6 U+E0102. The original will display its registered glyph. Standard-only mode preserves 幽. The original program is also distributed by the font publisher at https://moji.or.jp/mojikiban/font/.
+
+Editable points, curve flags, contour endpoints and advance widths are supplied in b1981-a9-outlines.json. To build a modified font, run python scripts/rebuild-b1981-a9.py erjian-a9-frame.ttf output.ttf (or use b1981-a9-reviewed.ttf for the Arphic font). The scripts require fontTools. Source copyrights and licenses remain with their respective rights holders.

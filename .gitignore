@@ -19,6 +19,8 @@
 !/docs/site.css
 !/docs/fonts.css
 !/docs/app.js
+!/docs/startup.js
+!/docs/favicon.png
 !/docs/data.js
 !/docs/chat-data.js
 !/docs/lookup-encoding.js
@@ -323,3 +325,9 @@
 !/docs/fonts/erjian-zan-source-characters.ttf
 !/docs/fonts/erjian-1981-zan-source-form.ttf
 !/docs/fonts/erjian-huo-ni-a12-verified.ttf
+!/docs/fonts/erjian-zun-a5-reviewed.ttf
+!/docs/fonts/b1981-a9-reviewed.ttf
+!/docs/fonts/erjian-a9-frame.ttf
+!/docs/font-licenses/b1981-a9-notice.txt
+!/docs/font-licenses/b1981-a9-outlines.json
+!/scripts/rebuild-b1981-a9.py

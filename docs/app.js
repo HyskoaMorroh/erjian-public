@@ -1,4 +1,4 @@
-(() => {
+globalThis.ErjianStartApp = () => {
   "use strict";
   const data = ErjianPublicData;
   const chat = ErjianChatMapping;
@@ -13,6 +13,7 @@
   const status = $("status");
   const mode = $("mode");
   const bundleStatus = $("bundle-status");
+  status.textContent = $("found").textContent = "";
   const indexedOriginals = new Set(data.rows.filter(row => row.default).map(row => row.original));
   const firstTableGroups = ["不作简化偏旁的简化字", "可做简化偏旁用的简化字"];
   const secondTableGroups = ["同音代替字", "形声字", "特征字", "轮廓字", "草书楷化字", "会意字", "符号字"];
@@ -128,7 +129,7 @@
       selectCategory(null);
     }
     const lookup = $("matches");
-    lookup.replaceChildren();
+    lookup.textContent = "";
     if (!needle && !category) {
       $("found").textContent = "";
       return;
@@ -180,17 +181,18 @@
           item.append(node("span", source.adoptionPending, "quiet"));
           const witness = node("img", null, "pending-original");
           witness.src = source.originalImage;
-          witness.alt = row.original + "的汇总表原印";
+          witness.alt = row.original + "的" + label + "原印";
           item.append(witness);
         } else {
           appendVersion(item, sourcePairs[i], row.original, qualifications.sources[index + "/" + i], reference.sources[index + "/" + i]);
           if (source.originalImage) {
             const witness = node("img", null, "pending-original");
             witness.src = source.originalImage;
-            witness.alt = row.original + "的汇总表原印";
+            witness.alt = row.original + "的" + label + "原印";
             item.append(node("span", "原印", "quiet"), witness);
           }
         }
+        if (source.adoptionNote) item.append(node("p", source.adoptionNote, "quiet"));
         list.append(item);
       }
       if (list.childElementCount) card.append(list);
@@ -211,16 +213,35 @@
       }
       lookup.append(card);
     }
+    let hasUnionReference = false;
+    if (needle && !category) {
+      const scalar = /^U[+][0-9A-F]{4,6}$/.test(code) ? parseInt(code.slice(2),16) : NaN;
+      const original = scalar >= 0 && scalar <= 0x10FFFF ? String.fromCodePoint(scalar) : "";
+      if (globalThis.ErjianLookupEncoding?.[original]?.inUnion && !data.rows.some(row => row.original === original)) {
+        const card = node("article", null, "record");
+        card.dataset.unionOriginal = original;
+        const heading = node("h3");
+        heading.append(node("span", original, "glyph"), node("span", "并集原字"), node("code", codepoints(original)));
+        const copy = node("button", "复制原字", "secondary");
+        copy.type = "button";
+        copy.addEventListener("click", async () => {
+          copy.textContent = await copyText(original) ? "已复制" : "请选中文字复制";
+        });
+        card.append(heading, encodingLabel(original), node("p", "当前转换表未收录该原字的独立简化关系，两种文章模式均保留原字。"), copy);
+        lookup.prepend(card);
+        hasUnionReference = true;
+      }
+    }
     $("found").textContent = count ? "找到 " + count + " 条" : needle==="渲" || code==="U+6E32"
       ? "渲保留原字。汇总表第 6 页旧条在红框内。第 3 页的宣只简整字，不能推作渲的偏旁。"
-      : "字表中没有匹配项";
+      : hasUnionReference ? "查到并集原字" : "字表中没有匹配项";
   }
 
   function showHeld(held, previewOnly = false) {
     $("held").hidden = held.size === 0;
     $("held-count").textContent = (previewOnly ? "预览保留原字 " : "保留原字 ") + [...held.values()].reduce((a,b) => a+b,0) + " 处";
     const list = $("held-chars");
-    list.replaceChildren();
+    list.textContent = "";
     for (const [char, count] of held) {
       const button = node("button", char + " × " + count);
       button.type = "button";
@@ -256,7 +277,7 @@
 
     const held = new Map();
     const artwork = new Map();
-    const getPair = token => Object.hasOwn(fullText.defaults,token) ? defaultPair(token) : undefined;
+    const getPair = token => Object.prototype.hasOwnProperty.call(fullText.defaults, token) ? defaultPair(token) : undefined;
     function hold(token) { held.set(token, (held.get(token) || 0) + 1); }
     const converted = ErjianArticleModes.convert(source, token => {
       const complete = getPair(token);
@@ -294,7 +315,8 @@
           fragments.push(referenceGlyph(token, key));
         } else run += token;
       }
-      result.replaceChildren(...fragments, run);
+      result.textContent = "";
+      result.append(...fragments, run);
     } else result.textContent = converted.preview;
     showHeld(held, previewOnly);
     status.textContent = "已转换 " + converted.converted + " 处。" +
@@ -531,4 +553,20 @@
       updateControls();
     }
   });
-})();
+  if (query.value) renderLookup();
+  for (const control of document.querySelectorAll("[data-after-load]")) control.disabled = false;
+};
+
+// A cached index or an unavailable startup script can leave the app unmanaged.
+if (!globalThis.ErjianStartupAttached) {
+  const required = [...document.querySelectorAll("script[data-load-symbols]")];
+  try {
+    const missing = required.some(asset => asset.dataset.loadSymbols.split(" ").some(name => globalThis[name] == null));
+    if (missing) throw new Error("字库资源未全部载入");
+    globalThis.ErjianStartApp();
+  } catch (error) {
+    console.error(error);
+    document.getElementById("status").textContent = document.getElementById("found").textContent =
+      "字库加载失败。当前输入已保留，请重开网页。";
+  }
+}

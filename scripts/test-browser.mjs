@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { runInNewContext } from "node:vm";
 import { chromium } from "playwright";
 
@@ -285,12 +285,124 @@ async function checkArticleFaces(page) {
   console.log("正文与 PDF 字体轮廓比对："+result.count+" 个字面");
 }
 
+async function verifyStartup(browser, origin) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  let releaseData;
+  const delayed = new Promise(resolve => { releaseData = resolve; });
+  try {
+    await page.addInitScript(() => {
+      delete Element.prototype.replaceChildren;
+      delete Object.hasOwn;
+    });
+    await page.route(url => url.pathname.endsWith("/data.js"), async route => {
+      await delayed;
+      await route.continue();
+    });
+    await page.goto(origin + base, {waitUntil:"commit"});
+    const query = page.locator("#query");
+    const source = page.locator("#source");
+    await query.fill("雷");
+    await source.fill("雷，畄。\n");
+    assert.equal(await page.getByRole("button", {name:"查字", exact:true}).isDisabled(), true, "字库就绪前禁用查字");
+    assert.equal(await page.locator("#run").isDisabled(), true, "字库就绪前禁用转换");
+    await statusMatches(page, "#found", /正在加载/);
+    await query.press("Enter");
+    assert.equal(page.url(), origin + base, "加载时回车不得离开当前页面");
+    releaseData();
+    await statusMatches(page, "#found", /找到 1 条/);
+    assert.equal(await query.inputValue(), "雷");
+    assert.equal(await source.inputValue(), "雷，畄。\n");
+    assert.equal(await page.locator("#matches article p .glyph").textContent(), "\uE2F7");
+    await page.locator("#run").click();
+    assert.equal(await page.locator("#result").textContent(), "\uE2F7，畄。\n");
+    await page.locator("#mode").selectOption("standard");
+    if (!await page.locator("#copy").isEnabled()) await page.locator("#run").click();
+    assert.equal(await page.locator("#result").textContent(), "雷，畄。\n");
+    assert.deepEqual(errors, []);
+  } finally {
+    releaseData();
+    await page.close();
+  }
+}
+
+async function verifyStartupRetry(browser, origin) {
+  for (const asset of ["data.js", "app.js", "lookup-encoding.js", "local-bundle.js", "article-pdf.js", "document-text.js"]) {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    let fail = true;
+    try {
+      await page.route(url => url.pathname.endsWith("/" + asset), route => fail
+        ? route.fulfill({status:503, contentType:"text/plain", body:""}) : route.continue());
+      await page.goto(origin + base);
+      await statusMatches(page, "#status", new RegExp("加载失败.*" + asset));
+      await statusMatches(page, "#found", /加载失败/);
+      assert.equal(await page.locator("#run").isDisabled(), true);
+      await page.locator("#source").fill("雷，留。");
+      await page.locator("#query").fill("U+96F7");
+      const retry = page.locator("#lookup [data-retry-load]");
+      await retry.click();
+      await statusMatches(page, "#found", /重试失败/);
+      fail = false;
+      await retry.click();
+      await statusMatches(page, "#found", /找到 1 条/);
+      assert.equal(await page.locator("#query").inputValue(), "U+96F7");
+      assert.equal(await page.locator("#source").inputValue(), "雷，留。");
+      assert.equal(await retry.isVisible(), false);
+      await page.locator("#run").click();
+      assert.equal(await page.locator("#result").textContent(), "\uE2F7，畄。");
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  const page = await browser.newPage();
+  try {
+    await page.route(url => url.pathname.endsWith("/startup.js"), route => route.abort());
+    await page.goto(origin + base);
+    await page.locator("#query").fill("雷");
+    await statusMatches(page, "#found", /找到 1 条/);
+    await page.locator("#source").fill("雷");
+    await page.locator("#run").click();
+    assert.equal(await page.locator("#result").textContent(), "\uE2F7");
+  } finally {
+    await page.close();
+  }
+  console.log("启动回归通过：慢字库、旧浏览器接口、脚本失败、再次重试、输入保留和启动脚本缺失");
+}
+
+async function verifyDirectFile(browser) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  try {
+    await page.goto(pathToFileURL(resolve(docs, "index.html")).href);
+    assert.equal(await page.locator("#run").isDisabled(), false);
+    await page.locator("#query").fill("雷");
+    await statusMatches(page, "#found", /找到 1 条/);
+    await page.locator("#source").fill("雷");
+    await page.locator("#run").click();
+    assert.equal(await page.locator("#result").textContent(), "\uE2F7");
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+  console.log("直接打开 index.html 通过：查字和转换");
+}
+
 async function verifyDesktop(browser, origin) {
   const context = await browser.newContext({ acceptDownloads: true, permissions:["clipboard-read","clipboard-write"] });
   try {
     const page = await context.newPage();
     const observations = watch(page, origin);
     assert.equal(await page.goto(origin + base).then(response => response.status()), 200);
+    const icon = await page.locator('link[rel="icon"]').getAttribute("href");
+    assert.equal(icon, "favicon.png");
+    const iconResponse = await page.request.get(new URL(icon, origin + base).href);
+    assert.equal(iconResponse.status(), 200);
+    assert.match(iconResponse.headers()["content-type"], /^image\/png/);
     const mode = page.locator("#mode");
     const result = page.locator("#result");
     assert.equal(await mode.inputValue(), "full");
@@ -335,6 +447,47 @@ async function verifyDesktop(browser, origin) {
     assert.match(await result.textContent(), /\uE13C/);
 
     const query = page.locator("#query");
+    for (const [original, expected] of [["慆", "U+EAF0"], ["韬", "U+EB2B"]]) {
+      await query.fill(original);
+      const card = page.locator("#matches article").first();
+      assert.match(await card.innerText(), /1981年修订稿第8页第12条/);
+      assert.match(await card.innerText(), /保留爫、将臼改为日/);
+      assert((await card.innerText()).includes(expected));
+    }
+    for (const [original, ref] of [["懈", "547"], ["蟹", "548"]]) {
+      await query.fill(original);
+      const card = page.locator("#matches article").first();
+      assert.match(await card.innerText(), /原印已简左角，右部仍保留刀、牛/);
+      assert.match(await card.innerText(), /将刀、牛改为羊/);
+      const figure = card.locator("img.reference-card");
+      assert.equal(await figure.getAttribute("src"), "reference/" + ref + ".png");
+      await figure.evaluate(img => img.decode());
+      assert.equal(await figure.evaluate(img => img.naturalWidth), 635);
+    }
+
+    for (const value of ["山","u+5c71"]) {
+      await query.fill(value);
+      const reference = page.locator('#matches [data-union-original="山"]');
+      assert.match(await reference.innerText(), /GB.T 2312-1980 区位码 4129/);
+      assert.match(await reference.innerText(), /《通用规范汉字表》第39号/);
+      await reference.getByRole("button",{name:"复制原字"}).click();
+      assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),"山");
+    }
+    await query.fill("嫄");
+    const yuanCard = page.locator("#matches article").filter({has:page.locator("h3",{hasText:/嫄.*整字/})});
+    assert.equal(await yuanCard.count(),1);
+    assert.match(await yuanCard.innerText(),/妧.*U\+59A7/);
+    assert.match(await yuanCard.innerText(),/撤销本条类推/);
+    assert.match(await yuanCard.innerText(),/保留嫄原字/);
+    assert.equal(await yuanCard.locator("p .glyph").textContent(),"嫄");
+    await page.locator("#source").fill("嫄");
+    await mode.selectOption("full");
+    await page.locator("#run").click();
+    assert.equal(await result.textContent(),"嫄");
+    await mode.selectOption("standard");
+    await page.locator("#run").click();
+    assert.equal(await result.textContent(),"嫄");
+
     await query.fill("高");
     await statusMatches(page, "#found", /找到/);
     const high = page.locator("#matches article").filter({ has: page.locator("h3", { hasText: /高.*整字/ }) });
@@ -347,6 +500,25 @@ async function verifyDesktop(browser, origin) {
     await checkPublishedProjectFont(context, page);
     await checkQualifiedStandardFonts(context, page);
     await checkArticleFaces(page);
+    const pastedFaces = await page.evaluate(async () => {
+      const sample = "奘\u{E0102}\uE2AD\uE9A1\uEB3A";
+      const canvas = document.createElement("canvas");
+      canvas.width = 290;
+      canvas.height = 76;
+      const ctx = canvas.getContext("2d", {willReadFrequently:true});
+      const rows = [];
+      for (const selector of ["#result", "#source", "#query"]) {
+        const font = "54px " + getComputedStyle(document.querySelector(selector)).fontFamily;
+        await document.fonts.load(font, sample);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.font = font;
+        ctx.fillText(sample, 8, 58);
+        rows.push(canvas.toDataURL());
+      }
+      return rows;
+    });
+    assert.equal(pastedFaces[1], pastedFaces[0], "粘贴到文章输入框应保留登记异体和项目字");
+    assert.equal(pastedFaces[2], pastedFaces[0], "粘贴到查字框应保留登记异体和项目字");
     assert.deepEqual(await high.locator("ol .glyph").allTextContents(), ["\uE13C", "\uE13C"]);
     const highComponent = page.locator("#matches article").filter({has:page.locator("h3",{hasText:/高.*偏旁/})});
     const highOriginal = await high.locator("h3 + .glyph-encoding").innerText();
@@ -434,13 +606,13 @@ async function verifyDesktop(browser, origin) {
     await article.fill("留姨展");
     await mode.selectOption("standard");
     await page.locator("#run").click();
-    await statusMatches(page, "#status", /已转换 1 处/);
-    assert.equal(await result.textContent(), "畄姨展");
+    await statusMatches(page, "#status", /已转换 2 处/);
+    assert.equal(await result.textContent(), "畄𫰆展");
     await page.locator("#copy").click();
-    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),"畄姨展");
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),"畄𫰆展");
     await query.fill("姨");
     await page.locator("#matches p button").first().click();
-    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),"\uE964");
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),"𫰆");
     const variants = await page.evaluate(()=>Object.entries(ErjianChatMapping).find(([,v])=>Array.from(v).length>1));
     assert(variants);
     await query.fill(variants[0]);
@@ -462,20 +634,28 @@ async function verifyDesktop(browser, origin) {
     assert.equal(await page.locator("#query").inputValue(),variants[1]);
     const standard = await getDownload(page, "#txt");
     assert.match(standard.filename, /仅标准字/);
-    assert.equal(standard.bytes.toString("utf8"), "畄姨展");
-    assertPdf(await getDownload(page, "#pdf"), "仅标准字", "畄姨展");
+    assert.equal(standard.bytes.toString("utf8"), "畄𫰆展");
+    assertPdf(await getDownload(page, "#pdf"), "仅标准字", "畄𫰆展");
 
     await mode.selectOption("full");
     await page.locator("#run").click();
     await statusMatches(page, "#status", /已转换 3 处/);
-    assert.equal(await result.textContent(), "畄\uE964\uE08B");
+    assert.equal(await result.textContent(), "畄𫰆\uE08B");
     assert.equal(await page.locator("#held").isVisible(),false);
     assert.equal(await page.locator("#pdf").textContent(), "下载高清 PDF");
     const full = await getDownload(page, "#txt");
     assert.match(full.filename, /完整简化/);
-    assert.equal(full.bytes.toString("utf8"), "畄\uE964\uE08B");
-    assertPdf(await getDownload(page, "#pdf"), "完整简化", "畄\uE964\uE08B");
+    assert.equal(full.bytes.toString("utf8"), "畄𫰆\uE08B");
+    assertPdf(await getDownload(page, "#pdf"), "完整简化", "畄𫰆\uE08B");
 
+    const directWhole = {"蹈":["𰸁",true],"稻":["𰨛",true],"源":["沅",true],"健":["伣",true],"键":["𰽢",true],"姨":["𫰆",true],"愿":["𫹵",true],"魏":["",false],"滔":["",false],"搯":["",false]};
+    await article.fill(Object.keys(directWhole).join("|"));
+    for (const modeName of ["full", "standard"]) {
+      await mode.selectOption(modeName);
+      await page.locator("#run").click();
+      const expected = Object.entries(directWhole).map(([source, [target, standard]]) => modeName === "full" || standard ? target : source).join("|");
+      assert.equal(await result.textContent(), expected);
+    }
     const corpus = await page.evaluate(() => {
       const codes = Object.entries(ErjianPublicFullText.defaults).map(([ch,pair])=>[ch,ErjianDisplay.defaults[ch]??pair]);
       return {
@@ -487,10 +667,11 @@ async function verifyDesktop(browser, origin) {
         chat:codes.map(([ch]) => ErjianChatMapping[ch] ?? ch).join("|"),
       };
     });
+    await mode.selectOption("full");
     await page.locator("#source").fill(corpus.original);
     await page.locator("#run").click();
     const changedFull=corpus.original.split("|").filter((ch,i)=>ch!==corpus.full.split("|")[i]).length;
-    assert.equal(changedFull,1236);
+    assert.equal(changedFull,1235);
     await statusMatches(page, "#status", new RegExp("已转换 "+changedFull+" 处"));
     assert.equal(await result.textContent(), corpus.full);
     assert.equal(await result.locator('.reference-inline img').count(),corpus.missing);
@@ -501,7 +682,7 @@ async function verifyDesktop(browser, origin) {
     assertPdf(fullPdf,"完整简化",corpus.full);
     await mode.selectOption("standard");
     const changedStandard = corpus.original.split("|").filter((ch,i)=>ch!==corpus.chat.split("|")[i]).length;
-    assert.equal(changedStandard,306);
+    assert.equal(changedStandard,313);
     await statusMatches(page, "#status", new RegExp("已转换 "+changedStandard+" 处"));
     assert.equal((await getDownload(page, "#txt")).bytes.toString("utf8"), corpus.chat);
     await page.locator("#copy").click();
@@ -688,6 +869,11 @@ try {
   const origin = deployedPage ? deployedPage.origin : "http://127.0.0.1:" + server.address().port;
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
   browser = await chromium.launch({ executablePath });
+  if (!deployedPage) {
+    await verifyStartup(browser, origin);
+    await verifyStartupRetry(browser, origin);
+    await verifyDirectFile(browser);
+  }
   await verifyDesktop(browser, origin);
   await verifyMobile(browser, origin);
   if (!deployedPage) {
